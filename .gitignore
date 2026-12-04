@@ -9,3 +9,6 @@ next-env.d.ts
 .env.*
 !.env.example
 .DS_Store
+KNOWLEDGE_BASE.md
+RUN_GUIDE.md
+PLAN.md

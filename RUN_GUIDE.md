@@ -4,7 +4,7 @@ How to install, run, test and deploy the System Design Simulator **as it exists 
 
 > **Maintenance rule (from [PLAN.md](PLAN.md) §0):** update this guide at the end of every step that adds or changes a command, script, environment variable, port, service, prerequisite, version, deploy step or troubleshooting fix. Mark each section *(planned)* until it has been run and verified, then change it to *(working)*. Delete instructions that no longer work.
 
-**Current state (2026-12-04):** Phases 0 and 1 are built. The simulation engine runs from the command line; the web app is a placeholder page. Next step is **2.1, app shell**. Sections marked *(planned)* have not been verified.
+**Current state (2026-12-04):** Phases 0 to 2 are built. The engine runs from the command line and the web app is a diagram editor; the editor cannot run a simulation yet (Play, Pause and Reset are disabled). Next step is **3.1, worker host**. Sections marked *(planned)* have not been verified.
 
 ---
 
@@ -71,7 +71,7 @@ pnpm --filter @sds/sim-engine exec vitest   # watch mode
 | `pnpm build` | Build every workspace | 0.1 |
 | `pnpm lint` | ESLint across the repo | 0.1 |
 | `pnpm typecheck` | `tsc --noEmit` across the repo | 0.1 |
-| `pnpm test` | Unit tests (Vitest everywhere) | 0.2 |
+| `pnpm test` | Unit tests (Vitest everywhere; web tests cover the store, persistence and form fields) | 0.2 |
 | `pnpm format` | Prettier write | 0.1 |
 | `pnpm db:up` / `pnpm db:down` | Start / stop local Postgres + Adminer | 0.3 |
 | `pnpm db:reset` | Drop and recreate the local DB, rerun migrations | 6.1 |
@@ -137,7 +137,7 @@ pnpm test:e2e                           # Playwright (step 7.1)
 pnpm test:e2e --headed --debug          # watch Playwright drive the browser
 ```
 
-CI (`.github/workflows/ci.yml`) runs: install → format check → lint → typecheck → test → build. It has passed locally; it has not yet run on GitHub (no remote). To reproduce CI locally:
+CI (`.github/workflows/ci.yml`) runs: install → format check → lint → typecheck → test → build. It passes locally and on GitHub (first run 2026-12-04). To reproduce CI locally:
 ```bash
 pnpm install --frozen-lockfile && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build
 ```
@@ -168,11 +168,28 @@ When the UI later shows something surprising, run the same diagram and seed here
 
 ---
 
-## 10. Debugging tips *(planned)*
+## 10. Using and debugging the editor *(working; worker and frame-rate notes planned)*
 
-- **Web Worker (step 3.1):** Chrome DevTools → Sources → the worker appears under "Threads". Set breakpoints there. `console.log` from the worker shows in the main console.
-- **Frame rate (step 3.2):** DevTools → Performance → record 5 s while playing. Look for long tasks on the main thread and GC spikes.
-- **Clear local state (step 2.4):** DevTools → Application → Local Storage → delete the `sds:*` keys, or run `localStorage.clear()` in the console.
+| Action | How |
+|---|---|
+| Add a box | Drag it from the left panel, or click it |
+| Connect | Drag from the dot on a box's right side to the dot on another's left |
+| Edit | Click a box or connection; the inspector is on the right. Enter or leaving the field applies, Escape cancels |
+| Select several | Shift-drag a rectangle, or ⌘/Ctrl-click |
+| Delete | Backspace or Delete |
+| Undo / redo | ⌘/Ctrl Z, ⌘/Ctrl Shift Z (outside text fields) |
+| Try a sample | **Import** → a file in `packages/shared/fixtures/` |
+
+**Local state:** the diagram autosaves to `localStorage` under `sds:diagram`. To start clean, press **Clear**, or run `localStorage.removeItem('sds:diagram')` in the console and reload. If a saved diagram can't be read, its text is kept under `sds:diagram-unreadable`. Undo history and panel layout are not saved.
+
+Run the web app alone (the editor needs no API or database):
+```bash
+pnpm --filter @sds/shared build && pnpm --filter web dev
+```
+
+Planned for Phase 3:
+- **Web Worker (step 3.1):** Chrome DevTools → Sources → the worker appears under "Threads".
+- **Frame rate (step 3.2):** DevTools → Performance → record 5 s while playing.
 - **Determinism:** set a fixed seed in the run bar to reproduce a bug exactly.
 
 ---
@@ -217,6 +234,7 @@ Add an entry every time something costs you more than 10 minutes.
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | `Cannot find module '@sds/shared'` when testing or typechecking one package | Libraries are consumed from `dist/` | `pnpm build` first (root `pnpm test` and `pnpm typecheck` do this for you) |
+| `apps/web/AGENTS.md` appears or changes | `next dev` writes it | Keep it; deleting it only brings it back |
 | `pnpm db:up` fails on port 5432 | Another Postgres is running | Stop it, or change the port in `infra/docker-compose.yml` and `DATABASE_URL` |
 
 ---
@@ -226,4 +244,5 @@ Add an entry every time something costs you more than 10 minutes.
 | Date | Step | Change to this guide |
 |------|------|----------------------|
 | 2026-12-04 | — | Initial guide written from the plan (all sections planned). |
+| 2026-12-04 | 2.1–2.4 | Editor usage and local state; CI confirmed on GitHub. |
 | 2026-12-04 | 0.1–1.8 | Setup, scripts, ports, database, testing and CLI verified and updated. |

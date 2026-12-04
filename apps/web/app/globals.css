@@ -1,1 +1,16 @@
 @import 'tailwindcss';
+@import '@xyflow/react/dist/style.css';
+
+.react-flow__handle {
+  width: 11px;
+  height: 11px;
+}
+
+.react-flow__edge-path {
+  stroke: #737373;
+  stroke-width: 1.5;
+}
+
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke: #fafafa;
+}

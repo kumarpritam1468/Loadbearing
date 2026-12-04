@@ -106,6 +106,37 @@ export const MAX_OUTPUTS: Record<NodeType, number> = {
   database: 0,
 };
 
+/** Why an edge from `from` to `to` is not allowed, or null if it is. */
+export function connectionError(
+  nodes: readonly { id: string; type: NodeType }[],
+  edges: readonly { from: string; to: string }[],
+  from: string,
+  to: string,
+): string | null {
+  const source = nodes.find((n) => n.id === from);
+  const target = nodes.find((n) => n.id === to);
+  if (!source || !target) return 'That box no longer exists.';
+  if (from === to) return 'A box cannot connect to itself.';
+  if (target.type === 'client') return 'A client only sends traffic; nothing can connect into it.';
+  const max = MAX_OUTPUTS[source.type];
+  if (max === 0) return 'A database is the end of the line; it has no outputs.';
+  if (edges.some((e) => e.from === from && e.to === to))
+    return 'Those boxes are already connected.';
+  if (edges.filter((e) => e.from === from).length >= max) {
+    const name = source.type === 'client' ? 'client' : source.type;
+    return `A ${name} allows only ${max} output. Add a load balancer to fan out.`;
+  }
+  const seen = new Set<string>();
+  const reaches = (id: string): boolean => {
+    if (id === from) return true;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return edges.some((e) => e.from === id && reaches(e.to));
+  };
+  if (reaches(to)) return 'That would create a loop, and requests would go round forever.';
+  return null;
+}
+
 export const diagramSchema = z
   .object({
     schemaVersion: z.literal(SCHEMA_VERSION),

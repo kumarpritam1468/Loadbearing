@@ -24,7 +24,7 @@ Companion documents:
 2. The step's "Done when" checks pass.
 3. `RUN_GUIDE.md` and `KNOWLEDGE_BASE.md` are updated (see the rule above).
 4. The progress tracker (section 6) is ticked and a one-line log entry is added.
-5. Work is committed with a message that names the step, e.g. `step 1.3: service and database nodes`.
+5. The owner reviews, stages and commits the work, with a message that names the step, e.g. `step 1.3: service and database nodes`. Assistants do not run `git add` or `git commit` unless asked.
 
 **Working habits**
 - Keep steps small (0.5–3 days). If a step grows past that, split it and update this plan.
@@ -381,7 +381,7 @@ All of this is in `packages/sim-engine`, with no DOM, React or timers. Pure func
 | 0.1 | Monorepo skeleton | ☑ | ☑ |
 | 0.2 | Scaffold apps and packages | ☑ | ☑ |
 | 0.3 | Local infrastructure | ☑ | ☑ |
-| 0.4 | Continuous integration | ◐ (awaiting first GitHub run) | ☑ |
+| 0.4 | Continuous integration | ☑ | ☑ |
 | 0.5 | Diagram schema | ☑ | ☑ |
 | 1.1 | DES kernel | ☑ | ☑ |
 | 1.2 | Requests and routing | ☑ | ☑ |
@@ -391,10 +391,10 @@ All of this is in `packages/sim-engine`, with no DOM, React or timers. Pure func
 | 1.6 | Validate against queueing theory | ☑ | ☑ |
 | 1.7 | Bottleneck detection | ☑ | ☑ |
 | 1.8 | Engine API, CLI and benchmark | ☑ | ☑ |
-| 2.1 | App shell | ☐ | ☐ |
-| 2.2 | Graph editing | ☐ | ☐ |
-| 2.3 | Inspector | ☐ | ☐ |
-| 2.4 | Local persistence | ☐ | ☐ |
+| 2.1 | App shell | ☑ | ☑ |
+| 2.2 | Graph editing | ☑ | ☑ |
+| 2.3 | Inspector | ☑ | ☑ |
+| 2.4 | Local persistence | ☑ | ☑ |
 | 3.1 | Worker host | ☐ | ☐ |
 | 3.2 | Particle layer | ☐ | ☐ |
 | 3.3 | Live node visuals | ☐ | ☐ |
@@ -434,6 +434,11 @@ YYYY-MM-DD  step X.Y  <summary>  docs: RUN_GUIDE(<sections>) KB(<sections>) | do
 2026-12-04  step 1.6  M/M/1, M/M/4, Little and cache checks, all within 2%  docs: KB(6); RUN_GUIDE(8)
 2026-12-04  step 1.7  health levels, hysteresis, deepest-critical bottleneck rule  docs: KB(5.7,ADR-010); RUN_GUIDE: no change
 2026-12-04  step 1.8  engine API, sim:run CLI, benchmark  docs: RUN_GUIDE(intro,2,4,9,14) KB(3.6-3.8)
+2026-12-04  step 0.4  first GitHub Actions run passed  docs: RUN_GUIDE(8)
+2026-12-04  step 2.1  editor layout, Zustand store, sliding panels  docs: RUN_GUIDE(intro) KB(9)
+2026-12-04  step 2.2  React Flow canvas, palette, connection rules, undo/redo  docs: RUN_GUIDE(10) KB(9,13,ADR-003)
+2026-12-04  step 2.3  inspector generated from the zod schemas  docs: KB(4,9)
+2026-12-04  step 2.4  autosave, import/export  docs: RUN_GUIDE(10,14) KB(9)
 ```
 
 ---

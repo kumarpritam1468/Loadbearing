@@ -334,7 +334,24 @@ At 10k RPS with 5 hops and ~100 ms per hop, thousands of requests are in flight.
 - **Framer Motion:** panels, drawers, node state transitions, insight cards. Respect `prefers-reduced-motion`.
 - **uPlot:** small and fast for streaming time series; Recharts is simpler but re-renders more.
 
-State ownership (fill in at step 2.1): what lives in the store, what lives only in the worker, what is derived.
+### State ownership (steps 2.1 to 2.4)
+| State | Lives in | Saved | Undoable |
+|---|---|---|---|
+| Boxes, connections, settings (including seed and speed) | Zustand store (`lib/store.ts`) | `localStorage` | yes |
+| Selection | on the React Flow elements in the store | no | no |
+| Open panels, hint message | store | no | no |
+| Half-typed field text | local React state (`components/inputs.tsx`) | no | no |
+| Viewport (pan, zoom) | React Flow | no | no |
+| Simulation state (Phase 3) | the worker; the store will hold only snapshots | no | no |
+
+- The store keeps React Flow's node shape; `lib/diagram.ts` converts to and from the shared `Diagram`, validating both ways.
+- The store never holds an invalid diagram: connections are checked by `connectionError` (in `packages/shared`, next to the schema) and fields by their zod schema before they are applied.
+- Undo stores whole-graph snapshots (up to 100). Arrays are replaced, not mutated, so unchanged boxes are shared. A drag records one step when it ends; a typed value records one step when applied.
+- The page renders nothing until `localStorage` has been read, which avoids a server/client mismatch.
+- The inspector derives its controls from `z.toJSONSchema` of each parameter schema. A new parameter appears automatically; add its label and unit to `META` in `lib/fields.ts` (a test fails if you forget). Ratios are shown as percentages.
+
+### Connection rules (step 2.2)
+Refused, with the reason shown: into a client; out of a database; a second output from a client or cache; a duplicate; a self-connection; anything that would make a loop.
 
 ---
 
@@ -384,7 +401,7 @@ Proposed decisions from the plan, to be accepted (or changed) at the step named:
 
 - **ADR-001: pnpm workspaces + Turborepo monorepo.** Accepted, step 0.1 (2026-12-04). Shared ESLint and tsconfig presets live in `packages/config`. *Context:* web, api and engine share types and schema. *Decision:* one repo, shared packages. *Consequences:* one install, cached builds.
 - **ADR-002: Engine is pure TypeScript with no DOM.** Accepted, step 1.1 (2026-12-04). *Consequences:* testable in Node, runnable in a worker and a CLI.
-- **ADR-003: React Flow for editing, separate canvas for particles.** Proposed, step 2.2.
+- **ADR-003: React Flow for editing, separate canvas for particles.** Accepted for editing, step 2.2 (2026-12-04); the particle canvas is still to be built in 3.2.
 - **ADR-004: Worker emits hop events; renderer interpolates.** Proposed, step 3.1.
 - **ADR-005: Seeded PRNG (mulberry32), one stream per component, no `Math.random()` in engine.** Accepted, step 1.1 (2026-12-04).
 - **ADR-006: Zod schemas in `packages/shared` are the source of truth.** Accepted, step 0.5 (2026-12-04). Types are inferred from the schemas. Diagrams must be acyclic because a request cycle would never end.
@@ -413,6 +430,13 @@ Fix / lesson:
 What happened: the plan expected jittered backoff to restore goodput; it did not.
 Why: backoff changes when retries happen, not how many, and the 60 ms timeout kept producing them.
 Fix / lesson: see §5.6. Check scenario claims against the engine before writing the lesson text.
+
+### React Flow 13 changed the change handlers (step 2.2, 2026-12-04)
+What happened: `applyNodeChanges` / `applyEdgeChanges` and the `colorMode` prop no longer exist, although some doc comments in the package still show them.
+Fix / lesson: `onNodesChange` receives a changeset; use `changes.applyTo(nodes)`. Dark mode is `forceColorMode="dark"`. Check the installed types, not memory.
+
+### Imported diagrams landed off-screen (step 2.4, 2026-12-04)
+Fix / lesson: unit tests passed; only a browser run showed it. Fit the view after import and on restore.
 
 ### Cache utilisation was 0 in summaries (step 1.5, 2026-12-04)
 What happened: the ops-limit utilisation was applied to live snapshots only.
@@ -452,4 +476,5 @@ Product context
 | Date | Step | Change to this file |
 |------|------|---------------------|
 | 2026-12-04 | — | Initial knowledge base: theory, modelling outline, proposed ADRs. |
+| 2026-12-04 | 2.1–2.4 | State ownership, connection rules, ADR-003, React Flow 13 gotchas. |
 | 2026-12-04 | 0.1–1.8 | Data model, engine API, benchmark, validation results, retry findings, ADR-001/002/005/006/010. |
