@@ -381,7 +381,7 @@ All of this is in `packages/sim-engine`, with no DOM, React or timers. Pure func
 | 0.1 | Monorepo skeleton | ☑ | ☑ |
 | 0.2 | Scaffold apps and packages | ☑ | ☑ |
 | 0.3 | Local infrastructure | ☑ | ☑ |
-| 0.4 | Continuous integration | ☐ | ☐ |
+| 0.4 | Continuous integration | ◐ (awaiting first GitHub run) | ☑ |
 | 0.5 | Diagram schema | ☐ | ☐ |
 | 1.1 | DES kernel | ☐ | ☐ |
 | 1.2 | Requests and routing | ☐ | ☐ |

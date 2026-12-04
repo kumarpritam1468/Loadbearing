@@ -136,9 +136,9 @@ pnpm test:e2e                           # Playwright (step 7.1)
 pnpm test:e2e --headed --debug          # watch Playwright drive the browser
 ```
 
-CI (step 0.4) runs: install → lint → typecheck → test → build. To reproduce CI locally:
+CI (`.github/workflows/ci.yml`) runs: install → format check → lint → typecheck → test → build. It has passed locally; it has not yet run on GitHub (no remote). To reproduce CI locally:
 ```bash
-pnpm install --frozen-lockfile && pnpm lint && pnpm typecheck && pnpm test && pnpm build
+pnpm install --frozen-lockfile && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build
 ```
 
 ---
