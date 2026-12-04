@@ -36,9 +36,9 @@ cd system-design-simulator
 nvm use                    # reads .nvmrc
 corepack enable            # pins pnpm
 pnpm install
-cp apps/web/.env.example apps/web/.env.local     # from step 0.3
-cp apps/api/.env.example apps/api/.env           # from step 0.3
-pnpm db:up                 # starts Postgres + Adminer (step 0.3)
+cp apps/web/.env.example apps/web/.env.local
+cp apps/api/.env.example apps/api/.env
+pnpm db:up                 # starts Postgres 17 + Adminer, waits until healthy
 pnpm --filter api prisma migrate dev             # from step 6.1
 pnpm dev
 ```
@@ -81,7 +81,7 @@ pnpm --filter @sds/sim-engine exec vitest   # watch mode
 
 ---
 
-## 5. Services and ports *(web and api working; database planned)*
+## 5. Services and ports *(working)*
 
 | Service | URL | Started by |
 |---------|-----|------------|
@@ -111,7 +111,7 @@ Never commit `.env` files. Keep `.env.example` in sync whenever you add a variab
 
 ---
 
-## 7. Database *(planned, step 0.3 / 6.1)*
+## 7. Database *(start/stop working; Prisma commands planned for step 6.1)*
 
 ```bash
 pnpm db:up                                    # start
@@ -121,7 +121,7 @@ pnpm --filter api prisma migrate dev --name <change>   # create a migration
 pnpm --filter api prisma studio               # browse data
 ```
 
-Adminer login: system `PostgreSQL`, server `postgres`, user/password/db from `infra/docker-compose.yml`.
+Adminer login: system `PostgreSQL`, server `postgres`, user `sds`, password `sds`, database `sds`. These are local-only credentials; both ports bind to `127.0.0.1`.
 
 ---
 

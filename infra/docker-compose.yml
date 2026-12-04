@@ -1,0 +1,25 @@
+# Local development only: credentials are deliberately simple and ports bind to localhost.
+name: sds
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: sds
+      POSTGRES_PASSWORD: sds
+      POSTGRES_DB: sds
+    ports: ['127.0.0.1:5432:5432']
+    volumes: ['pgdata:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U sds -d sds']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  adminer:
+    image: adminer:5
+    ports: ['127.0.0.1:8080:8080']
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
