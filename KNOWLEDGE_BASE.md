@@ -226,6 +226,13 @@ Lessons: the trigger is a timeout shorter than ordinary tail latency. Any retryi
 
 ---
 
+### 5.7 Health colours and the bottleneck (step 1.7, `health.ts`)
+Per window: **critical** if utilisation ≥ 0.95, or anything was rejected, or the average queue has grown 3 windows running and exceeds the worker count; **hot** ≥ 0.85; **warm** ≥ 0.7; else **ok**. A box gets worse immediately and improves only after 2 calmer windows (hysteresis). Clients are always ok.
+
+**Bottleneck** = a critical box with no critical box anywhere below it; among several, the highest utilisation. A load balancer has no capacity model, so it is never flagged. A run summary reports the box flagged in the most windows.
+
+---
+
 ## 6. Measuring: percentiles, histograms, utilisation
 
 - **Never average percentiles.** The average of two p99s is not the p99 of the combined data. Merge histograms, then read the percentile.
@@ -357,6 +364,10 @@ Proposed decisions from the plan, to be accepted (or changed) at the step named:
 - **ADR-007: Diagrams stored as JSONB with `schemaVersion`.** Proposed, step 6.1.
 - **ADR-008: Anonymous sharing with hashed edit tokens for MVP; accounts later.** Proposed, step 6.1.
 - **ADR-009: uPlot for streaming charts.** Proposed, step 4.1.
+
+---
+
+- **ADR-010: Blame the deepest critical component.** Accepted, step 1.7 (2026-12-04). *Context:* the plan said "highest ρ on the path of failing requests", but a slow database also saturates the services waiting on it, which can show equal or higher ρ. *Decision:* ignore critical boxes that have a critical box downstream. *Consequences:* upstream boxes still turn red (truthfully), but only the root cause is named. Weakness: if the downstream box is merely hot, the upstream one is blamed.
 
 ---
 
