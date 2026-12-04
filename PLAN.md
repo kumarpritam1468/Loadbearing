@@ -390,7 +390,7 @@ All of this is in `packages/sim-engine`, with no DOM, React or timers. Pure func
 | 1.5 | Metrics | ☑ | ☑ |
 | 1.6 | Validate against queueing theory | ☑ | ☑ |
 | 1.7 | Bottleneck detection | ☑ | ☑ |
-| 1.8 | Engine API, CLI and benchmark | ☐ | ☐ |
+| 1.8 | Engine API, CLI and benchmark | ☑ | ☑ |
 | 2.1 | App shell | ☐ | ☐ |
 | 2.2 | Graph editing | ☐ | ☐ |
 | 2.3 | Inspector | ☐ | ☐ |
@@ -433,6 +433,7 @@ YYYY-MM-DD  step X.Y  <summary>  docs: RUN_GUIDE(<sections>) KB(<sections>) | do
 2026-12-04  step 1.5  windowed metrics and log histogram  docs: KB(6,13); RUN_GUIDE: no change
 2026-12-04  step 1.6  M/M/1, M/M/4, Little and cache checks, all within 2%  docs: KB(6); RUN_GUIDE(8)
 2026-12-04  step 1.7  health levels, hysteresis, deepest-critical bottleneck rule  docs: KB(5.7,ADR-010); RUN_GUIDE: no change
+2026-12-04  step 1.8  engine API, sim:run CLI, benchmark  docs: RUN_GUIDE(intro,2,4,9,14) KB(3.6-3.8)
 ```
 
 ---

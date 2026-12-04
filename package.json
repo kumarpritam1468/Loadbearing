@@ -15,7 +15,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:up": "docker compose -f infra/docker-compose.yml up -d --wait",
-    "db:down": "docker compose -f infra/docker-compose.yml down"
+    "db:down": "docker compose -f infra/docker-compose.yml down",
+    "sim:run": "pnpm --silent --filter \"@sds/sim-engine...\" build && node packages/sim-engine/dist/cli.js",
+    "sim:bench": "pnpm --silent --filter \"@sds/sim-engine...\" build && node packages/sim-engine/dist/bench.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

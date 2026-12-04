@@ -4,7 +4,7 @@ How to install, run, test and deploy the System Design Simulator **as it exists 
 
 > **Maintenance rule (from [PLAN.md](PLAN.md) §0):** update this guide at the end of every step that adds or changes a command, script, environment variable, port, service, prerequisite, version, deploy step or troubleshooting fix. Mark each section *(planned)* until it has been run and verified, then change it to *(working)*. Delete instructions that no longer work.
 
-**Current state:** no code yet. Next step is **0.1, monorepo skeleton**. Everything below is *(planned)* and describes the target setup; confirm or correct each part as its step lands.
+**Current state (2026-12-04):** Phases 0 and 1 are built. The simulation engine runs from the command line; the web app is a placeholder page. Next step is **2.1, app shell**. Sections marked *(planned)* have not been verified.
 
 ---
 
@@ -28,18 +28,18 @@ TypeScript is held at 6.0.x: typescript-eslint does not support 7 yet.
 
 ---
 
-## 2. First-time setup *(planned)*
+## 2. First-time setup *(working, except the Prisma line)*
 
 ```bash
-git clone <repo-url> system-design-simulator
+git clone <repo-url> system-design-simulator   # no remote yet
 cd system-design-simulator
-nvm use                    # reads .nvmrc
+nvm use                    # optional, reads .nvmrc
 corepack enable            # pins pnpm
 pnpm install
 cp apps/web/.env.example apps/web/.env.local
 cp apps/api/.env.example apps/api/.env
 pnpm db:up                 # starts Postgres 17 + Adminer, waits until healthy
-pnpm --filter api prisma migrate dev             # from step 6.1
+# pnpm --filter api prisma migrate dev           # from step 6.1
 pnpm dev
 ```
 
@@ -63,7 +63,7 @@ pnpm --filter @sds/sim-engine exec vitest   # watch mode
 
 ---
 
-## 4. Scripts *(planned, update as scripts are added)*
+## 4. Scripts *(working unless the step is later than 1.8)*
 
 | Command | What it does | Added in |
 |---------|--------------|----------|
@@ -75,7 +75,7 @@ pnpm --filter @sds/sim-engine exec vitest   # watch mode
 | `pnpm format` | Prettier write | 0.1 |
 | `pnpm db:up` / `pnpm db:down` | Start / stop local Postgres + Adminer | 0.3 |
 | `pnpm db:reset` | Drop and recreate the local DB, rerun migrations | 6.1 |
-| `pnpm sim:run <file> [--duration 60s] [--seed 42]` | Run a diagram headless and print a summary | 1.8 |
+| `pnpm sim:run <file> [--duration 60s] [--seed 42] [--warmup 5s] [--json]` | Run a diagram headless and print a summary | 1.8 |
 | `pnpm sim:bench` | Engine throughput benchmark (events/sec) | 1.8 |
 | `pnpm test:e2e` | Playwright end-to-end tests | 7.1 |
 
@@ -144,13 +144,27 @@ pnpm install --frozen-lockfile && pnpm format:check && pnpm lint && pnpm typeche
 
 ---
 
-## 9. Running the simulation without the UI *(planned, step 1.8)*
+## 9. Running the simulation without the UI *(working)*
 
 ```bash
-pnpm sim:run packages/scenarios/url-shortener.json --duration 60s --seed 42
+pnpm sim:run packages/shared/fixtures/db-undersized.json --duration 60s --seed 42
 ```
 
-Prints a per-node table (arrivals, throughput, utilisation, p50/p95/p99, rejections, timeouts) and flags the bottleneck. Use this first whenever the UI shows something surprising: if the CLI agrees, the bug is in the engine; if it doesn't, it's in the worker or renderer.
+| Flag | Meaning | Default |
+|---|---|---|
+| `--duration` | Simulated time (`500ms`, `60s`, `5m`) | the diagram's `durationMs` |
+| `--seed` | Random seed | the diagram's `seed` |
+| `--warmup` | Excluded from the summary | the diagram's `warmupMs` (5 s) |
+| `--json` | Print the summary as JSON | off |
+
+Paths are relative to the repository root. Fixtures: `simple-chain`, `url-shortener`, `db-undersized` in `packages/shared/fixtures/`. The output is a per-box table, overall throughput/goodput/errors/percentiles and the bottleneck. Client rows describe whole requests; other rows count attempts at that box.
+
+Benchmark:
+```bash
+pnpm sim:bench
+```
+
+When the UI later shows something surprising, run the same diagram and seed here first: if the CLI agrees, the bug is in the engine; if not, it is in the worker or renderer.
 
 ---
 
@@ -202,7 +216,8 @@ Add an entry every time something costs you more than 10 minutes.
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
-| *(none yet)* | | |
+| `Cannot find module '@sds/shared'` when testing or typechecking one package | Libraries are consumed from `dist/` | `pnpm build` first (root `pnpm test` and `pnpm typecheck` do this for you) |
+| `pnpm db:up` fails on port 5432 | Another Postgres is running | Stop it, or change the port in `infra/docker-compose.yml` and `DATABASE_URL` |
 
 ---
 
@@ -211,3 +226,4 @@ Add an entry every time something costs you more than 10 minutes.
 | Date | Step | Change to this guide |
 |------|------|----------------------|
 | 2026-12-04 | — | Initial guide written from the plan (all sections planned). |
+| 2026-12-04 | 0.1–1.8 | Setup, scripts, ports, database, testing and CLI verified and updated. |

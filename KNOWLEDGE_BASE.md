@@ -130,6 +130,33 @@ Each tick: `simTarget = simNow + wallDelta × speed`, capped (e.g. at 250 ms of 
 
 ---
 
+### 3.6 Engine API (step 1.8, `packages/sim-engine`)
+```ts
+const sim = new Simulation(diagramJson, { seed, recordHops });
+sim.advance(toMs);     // run events up to this simulated time
+sim.drainHops();       // { edgeId, tStart, tEnd, direction, status }[] since the last call
+sim.getSnapshot();     // latest 1 s window: per-box stats and health, global, bottleneck
+sim.getSummary();      // totals after warm-up
+sim.history;           // global stats per window (last 3,600)
+sim.applyPatch({ nodeId, params });            // live change, validated
+sim.applyPatch({ edgeId, networkLatency });
+sim.reset();           // back to t = 0, keeping patches
+```
+Adding or removing boxes or edges needs a new `Simulation`. `advance` ignores `durationMs`; the caller decides when to stop. The hop buffer holds 200,000 entries; beyond that they are counted in `droppedHops`.
+
+### 3.7 Request lifecycle
+```
+client ──hop──► box.receive ──► (queue for a worker) ──► service time ──► call outputs
+   ▲                                                                          │
+   └──── hop (response, same edge) ◄──── reply(ok | rejected | error) ◄───────┘
+   timeout fires first? the attempt is marked abandoned; downstream work carries on
+```
+
+### 3.8 Benchmark (step 1.8)
+10,000 RPS through 5 hops, Apple M4, Node 24: 4.4M events for 30 s of simulated time in 0.93 s (**≈ 4.7M events/s, 32× real time**), with or without hop recording. Per-event closures and heap operations are the main costs. A slower laptop or a browser worker will do less, but there is a wide margin.
+
+---
+
 ## 4. How each component is modelled
 
 Defaults below come from the schema. Each component lists what it **does not** model so the simplifications are honest.
@@ -425,3 +452,4 @@ Product context
 | Date | Step | Change to this file |
 |------|------|---------------------|
 | 2026-12-04 | — | Initial knowledge base: theory, modelling outline, proposed ADRs. |
+| 2026-12-04 | 0.1–1.8 | Data model, engine API, benchmark, validation results, retry findings, ADR-001/002/005/006/010. |
