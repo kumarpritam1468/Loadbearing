@@ -111,8 +111,8 @@ while heap not empty and heap.peek().time <= until:
     handle(e)            # may call schedule(now + delay, newEvent)
 ```
 
-### 3.2 Event types (planned)
-`ARRIVAL` (client generates a request), `ENQUEUE`, `SERVICE_START`, `SERVICE_END`, `HOP_ARRIVE` (after network latency), `TIMEOUT`, `RETRY`, `CONSUMER_PULL`, `WINDOW_CLOSE` (metrics), `PROFILE_CHANGE` (traffic profile steps).
+### 3.2 Events
+An event is `{ time, seq, run }`, where `run` is a closure. There is no central switch over event types: arrivals, hops, service completions, timeouts, retries and window closes each schedule their own function (`kernel.ts`).
 
 ### 3.3 Implementation notes
 - **Binary min-heap** keyed by `(time, seq)`. The `seq` counter breaks ties so same-time events run in schedule order; without it, results depend on heap internals and determinism breaks.
@@ -221,10 +221,10 @@ Retry budgets (retries ≤ 10% of requests), circuit breakers, load shedding by 
 
 ## 7. Randomness and distributions
 
-- **Seeded PRNG**: `Math.random()` can't be seeded. Use a small fast generator (mulberry32 or xoshiro128**) seeded per run. Same seed + same diagram → same run, which makes A/B comparisons fair and bugs reproducible.
+- **Seeded PRNG**: `Math.random()` can't be seeded, so the engine uses mulberry32 and ESLint bans `Math.random` there. Each node and edge gets its own stream (FNV-1a hash of seed and id), so adding a box doesn't change the numbers the others draw. Same seed + same diagram → same run, which makes A/B comparisons fair and bugs reproducible.
 - **Exponential** (rate r): `−ln(1 − U) / r`, where U is uniform on [0, 1).
-- **Normal**: Box–Muller transform; truncate or resample negatives for latencies.
-- **Lognormal** from a desired mean m and std s: `σ² = ln(1 + s²/m²)`, `μ = ln(m) − σ²/2`, sample `exp(μ + σ·Z)`. Real service latencies are usually closer to lognormal (long right tail) than exponential.
+- **Normal**: Box–Muller transform; negatives are resampled. Truncation raises the mean when std is large relative to the mean.
+- **Lognormal** from a desired mean m and std s: `σ² = ln(1 + s²/m²)`, `μ = ln(m) − σ²/2`, sample `exp(μ + σ·Z)`. From mean m and p99 q instead: `σ = z − √(z² − 2·ln(q/m))` with z = 2.3263; this only has a solution when q/m ≤ 14.97, which the schema enforces. Real service latencies are usually closer to lognormal (long right tail) than exponential.
 - **Poisson process**: exponential inter-arrival times; the count per second is Poisson-distributed.
 
 ---
@@ -314,10 +314,10 @@ Format: **ADR-NNN: title.** Status (Proposed / Accepted / Superseded by NNN). Co
 Proposed decisions from the plan, to be accepted (or changed) at the step named:
 
 - **ADR-001: pnpm workspaces + Turborepo monorepo.** Accepted, step 0.1 (2026-12-04). Shared ESLint and tsconfig presets live in `packages/config`. *Context:* web, api and engine share types and schema. *Decision:* one repo, shared packages. *Consequences:* one install, cached builds.
-- **ADR-002: Engine is pure TypeScript with no DOM.** Proposed, step 1.1. *Consequences:* testable in Node, runnable in a worker and a CLI.
+- **ADR-002: Engine is pure TypeScript with no DOM.** Accepted, step 1.1 (2026-12-04). *Consequences:* testable in Node, runnable in a worker and a CLI.
 - **ADR-003: React Flow for editing, separate canvas for particles.** Proposed, step 2.2.
 - **ADR-004: Worker emits hop events; renderer interpolates.** Proposed, step 3.1.
-- **ADR-005: Seeded PRNG (mulberry32/xoshiro), no `Math.random()` in engine.** Proposed, step 1.1.
+- **ADR-005: Seeded PRNG (mulberry32), one stream per component, no `Math.random()` in engine.** Accepted, step 1.1 (2026-12-04).
 - **ADR-006: Zod schemas in `packages/shared` are the source of truth.** Accepted, step 0.5 (2026-12-04). Types are inferred from the schemas. Diagrams must be acyclic because a request cycle would never end.
 - **ADR-007: Diagrams stored as JSONB with `schemaVersion`.** Proposed, step 6.1.
 - **ADR-008: Anonymous sharing with hashed edit tokens for MVP; accounts later.** Proposed, step 6.1.
