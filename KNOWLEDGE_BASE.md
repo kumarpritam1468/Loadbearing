@@ -170,6 +170,13 @@ Fill in exact parameters, defaults and units as the schema (step 0.5) and nodes 
 
 ---
 
+### Data model (step 0.5, `packages/shared/src/diagram.ts`)
+`Diagram = { schemaVersion: 1, nodes[], edges[], settings }`. A node is `{ id, label?, position, type, params }`; an edge is `{ id, from, to, networkLatency }`; settings are `{ seed, durationMs, speed, warmupMs, windowMs }`. Every parameter has a default, so `{ id, type }` is a valid node. Durations are distributions: `constant`, `uniform`, `exponential`, `normal`, `lognormal` (mean plus std **or** p99).
+
+Rules enforced by the schema: unique ids; edges point at existing nodes; clients take no input; databases give no output; clients and caches have at most one output; no duplicate connection; no cycles; at most 200 nodes and 1,000 edges. Outputs of a node are used in the order edges appear in `edges`.
+
+---
+
 ## 5. Overload: back-pressure, timeouts, retries
 
 ### 5.1 Unbounded queues hide problems
@@ -311,7 +318,7 @@ Proposed decisions from the plan, to be accepted (or changed) at the step named:
 - **ADR-003: React Flow for editing, separate canvas for particles.** Proposed, step 2.2.
 - **ADR-004: Worker emits hop events; renderer interpolates.** Proposed, step 3.1.
 - **ADR-005: Seeded PRNG (mulberry32/xoshiro), no `Math.random()` in engine.** Proposed, step 1.1.
-- **ADR-006: Zod schemas in `packages/shared` are the source of truth.** Proposed, step 0.5.
+- **ADR-006: Zod schemas in `packages/shared` are the source of truth.** Accepted, step 0.5 (2026-12-04). Types are inferred from the schemas. Diagrams must be acyclic because a request cycle would never end.
 - **ADR-007: Diagrams stored as JSONB with `schemaVersion`.** Proposed, step 6.1.
 - **ADR-008: Anonymous sharing with hashed edit tokens for MVP; accounts later.** Proposed, step 6.1.
 - **ADR-009: uPlot for streaming charts.** Proposed, step 4.1.

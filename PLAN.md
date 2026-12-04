@@ -382,7 +382,7 @@ All of this is in `packages/sim-engine`, with no DOM, React or timers. Pure func
 | 0.2 | Scaffold apps and packages | ☑ | ☑ |
 | 0.3 | Local infrastructure | ☑ | ☑ |
 | 0.4 | Continuous integration | ◐ (awaiting first GitHub run) | ☑ |
-| 0.5 | Diagram schema | ☐ | ☐ |
+| 0.5 | Diagram schema | ☑ | ☑ |
 | 1.1 | DES kernel | ☐ | ☐ |
 | 1.2 | Requests and routing | ☐ | ☐ |
 | 1.3 | The six node types | ☐ | ☐ |
@@ -424,6 +424,8 @@ YYYY-MM-DD  step X.Y  <summary>  docs: RUN_GUIDE(<sections>) KB(<sections>) | do
 2026-12-04  step 0.1  pnpm + Turborepo workspace, shared TS/ESLint/Prettier config  docs: RUN_GUIDE(1) KB(ADR-001)
 2026-12-04  step 0.2  web, api (/health), shared and sim-engine scaffolded  docs: RUN_GUIDE(3,4,5) KB(9)
 2026-12-04  step 0.3  Postgres 17 + Adminer via compose, env examples  docs: RUN_GUIDE(2,5,7) KB: no change
+2026-12-04  step 0.4  CI workflow written, passes locally; not yet run on GitHub  docs: RUN_GUIDE(8)
+2026-12-04  step 0.5  diagram schema, 3 fixtures, 12 tests  docs: KB(4,ADR-006); RUN_GUIDE: no change
 ```
 
 ---

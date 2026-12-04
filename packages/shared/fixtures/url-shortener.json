@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "nodes": [
+    {
+      "id": "client",
+      "type": "client",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {
+        "rps": 10000,
+        "timeoutMs": 1000
+      }
+    },
+    {
+      "id": "lb",
+      "type": "loadBalancer",
+      "position": {
+        "x": 200,
+        "y": 0
+      },
+      "params": {}
+    },
+    {
+      "id": "api-1",
+      "type": "service",
+      "position": {
+        "x": 420,
+        "y": -90
+      },
+      "params": {
+        "workers": 200,
+        "maxQueue": 500,
+        "serviceTime": {
+          "type": "exponential",
+          "mean": 5
+        }
+      }
+    },
+    {
+      "id": "api-2",
+      "type": "service",
+      "position": {
+        "x": 420,
+        "y": 90
+      },
+      "params": {
+        "workers": 200,
+        "maxQueue": 500,
+        "serviceTime": {
+          "type": "exponential",
+          "mean": 5
+        }
+      }
+    },
+    {
+      "id": "cache",
+      "type": "cache",
+      "position": {
+        "x": 650,
+        "y": 0
+      },
+      "params": {
+        "hitRatio": 0.9
+      }
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "position": {
+        "x": 880,
+        "y": 0
+      },
+      "params": {
+        "connections": 50,
+        "readLatency": {
+          "type": "exponential",
+          "mean": 8
+        },
+        "writeLatency": {
+          "type": "exponential",
+          "mean": 20
+        },
+        "readRatio": 0.95,
+        "maxWaiting": 500
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "client-lb",
+      "from": "client",
+      "to": "lb",
+      "networkLatency": {
+        "type": "constant",
+        "value": 5
+      }
+    },
+    {
+      "id": "lb-api-1",
+      "from": "lb",
+      "to": "api-1",
+      "networkLatency": {
+        "type": "constant",
+        "value": 1
+      }
+    },
+    {
+      "id": "lb-api-2",
+      "from": "lb",
+      "to": "api-2",
+      "networkLatency": {
+        "type": "constant",
+        "value": 1
+      }
+    },
+    {
+      "id": "api-1-cache",
+      "from": "api-1",
+      "to": "cache",
+      "networkLatency": {
+        "type": "constant",
+        "value": 1
+      }
+    },
+    {
+      "id": "api-2-cache",
+      "from": "api-2",
+      "to": "cache",
+      "networkLatency": {
+        "type": "constant",
+        "value": 1
+      }
+    },
+    {
+      "id": "cache-db",
+      "from": "cache",
+      "to": "db",
+      "networkLatency": {
+        "type": "constant",
+        "value": 1
+      }
+    }
+  ],
+  "settings": {
+    "seed": 42,
+    "durationMs": 60000,
+    "warmupMs": 5000
+  }
+}

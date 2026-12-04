@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "nodes": [
+    {
+      "id": "client",
+      "type": "client",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "params": {
+        "rps": 50
+      }
+    },
+    {
+      "id": "api",
+      "type": "service",
+      "position": {
+        "x": 250,
+        "y": 0
+      },
+      "params": {
+        "workers": 4,
+        "serviceTime": {
+          "type": "constant",
+          "value": 10
+        }
+      }
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "position": {
+        "x": 500,
+        "y": 0
+      },
+      "params": {
+        "connections": 10,
+        "readLatency": {
+          "type": "constant",
+          "value": 5
+        },
+        "writeLatency": {
+          "type": "constant",
+          "value": 5
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "client-api",
+      "from": "client",
+      "to": "api",
+      "networkLatency": {
+        "type": "constant",
+        "value": 2
+      }
+    },
+    {
+      "id": "api-db",
+      "from": "api",
+      "to": "db",
+      "networkLatency": {
+        "type": "constant",
+        "value": 1
+      }
+    }
+  ],
+  "settings": {
+    "seed": 42,
+    "durationMs": 60000,
+    "warmupMs": 5000
+  }
+}
