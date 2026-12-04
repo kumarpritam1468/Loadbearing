@@ -250,7 +250,9 @@ At 10k RPS with 5 hops and ~100 ms per hop, thousands of requests are in flight.
 
 ## 9. Frontend stack notes
 
-- **Next.js (App Router):** the editor is a client component (`'use client'`); landing and share pages can be server components. Workspace packages need `transpilePackages` in `next.config`.
+- **Next.js (App Router):** the editor is a client component (`'use client'`); landing and share pages can be server components.
+- **Workspace packages** are compiled to `dist/` with `tsc` and consumed as ordinary ESM, so Next.js needs no `transpilePackages` and the api needs no bundler. Turborepo builds them first (`dependsOn: ^build`).
+- **API without the Nest CLI:** plain `tsc` emits decorator metadata (`emitDecoratorMetadata`); tests import from `dist/` because Vitest's transformer does not emit it.
 - **React Flow (`@xyflow/react`):** custom node types, `isValidConnection` for rules, viewport transform available via hooks/`onMove` to keep the particle canvas aligned.
 - **Zustand:** one store for diagram + UI state; subscribe with selectors so a snapshot update only re-renders what changed. High-frequency values (utilisation per node) can be read through refs or `subscribe` without React renders.
 - **Framer Motion:** panels, drawers, node state transitions, insight cards. Respect `prefers-reduced-motion`.

@@ -47,18 +47,18 @@ Open http://localhost:3000.
 
 ---
 
-## 3. Daily development *(planned)*
+## 3. Daily development *(working)*
 
 ```bash
 pnpm db:up        # if you need the API/database
-pnpm dev          # runs web + api in parallel via Turborepo
+pnpm dev          # builds libraries, then runs web, api and library watchers
 ```
 
 Run a single workspace:
 ```bash
 pnpm --filter web dev
-pnpm --filter api start:dev
-pnpm --filter sim-engine test --watch
+pnpm --filter api dev                  # build the libraries first (pnpm build)
+pnpm --filter @sds/sim-engine exec vitest   # watch mode
 ```
 
 ---
@@ -71,7 +71,7 @@ pnpm --filter sim-engine test --watch
 | `pnpm build` | Build every workspace | 0.1 |
 | `pnpm lint` | ESLint across the repo | 0.1 |
 | `pnpm typecheck` | `tsc --noEmit` across the repo | 0.1 |
-| `pnpm test` | Unit tests (Vitest in packages/web, Jest in api) | 0.2 |
+| `pnpm test` | Unit tests (Vitest everywhere) | 0.2 |
 | `pnpm format` | Prettier write | 0.1 |
 | `pnpm db:up` / `pnpm db:down` | Start / stop local Postgres + Adminer | 0.3 |
 | `pnpm db:reset` | Drop and recreate the local DB, rerun migrations | 6.1 |
@@ -81,7 +81,7 @@ pnpm --filter sim-engine test --watch
 
 ---
 
-## 5. Services and ports *(planned)*
+## 5. Services and ports *(web and api working; database planned)*
 
 | Service | URL | Started by |
 |---------|-----|------------|
