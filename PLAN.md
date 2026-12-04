@@ -181,7 +181,7 @@ All of this is in `packages/sim-engine`, with no DOM, React or timers. Pure func
 #### Step 1.4: Failure behaviour
 - **Goal:** overload looks like real overload.
 - **Tasks:** bounded queues reject with 503 (back-pressure); client deadlines abandon requests (work downstream may continue and is counted as wasted); retries with exponential backoff and full jitter, capped attempts; retry amplification visible in metrics.
-- **Done when:** a test shows a retry storm: at 90% load with aggressive retries and a short timeout, goodput collapses; with jittered backoff it recovers.
+- **Done when:** a test shows a retry storm: at 90% load with aggressive retries and a short timeout, goodput collapses; with a longer timeout, a retry cap and jittered backoff it recovers. (Revised in 1.4: backoff and jitter alone do not rescue sustained load.)
 - **Docs:** KB → back-pressure, timeouts, retry storms, metastable failure, backoff formula.
 
 #### Step 1.5: Metrics
@@ -293,7 +293,7 @@ All of this is in `packages/sim-engine`, with no DOM, React or timers. Pure func
 1. **URL shortener at 10k RPS**: read-heavy; the database melts.
 2. **Add a cache**: same system; tune the hit ratio and watch DB load fall.
 3. **Absorb a spike with a queue**: order processing; the queue soaks up a burst; watch consumer lag.
-4. **Retry storm**: short timeouts and aggressive retries cause a collapse; fix with backoff, jitter and a retry cap.
+4. **Retry storm**: short timeouts and aggressive retries cause a collapse; fix with a realistic timeout, a retry cap and jittered backoff. (See KB §5.6: also add a traffic spike, where backoff matters.)
 5. **Scale out behind a load balancer**: one hot instance; compare round-robin with least-connections.
 - **Done when:** each scenario fails its goal as shipped and passes after the intended fix.
 - **Docs:** KB → for each scenario, the lesson and the numbers behind it.
@@ -384,10 +384,10 @@ All of this is in `packages/sim-engine`, with no DOM, React or timers. Pure func
 | 0.4 | Continuous integration | ◐ (awaiting first GitHub run) | ☑ |
 | 0.5 | Diagram schema | ☑ | ☑ |
 | 1.1 | DES kernel | ☑ | ☑ |
-| 1.2 | Requests and routing | ☐ | ☐ |
-| 1.3 | The six node types | ☐ | ☐ |
-| 1.4 | Failure behaviour | ☐ | ☐ |
-| 1.5 | Metrics | ☐ | ☐ |
+| 1.2 | Requests and routing | ☑ | ☑ |
+| 1.3 | The six node types | ☑ | ☑ |
+| 1.4 | Failure behaviour | ☑ | ☑ |
+| 1.5 | Metrics | ☑ | ☑ |
 | 1.6 | Validate against queueing theory | ☐ | ☐ |
 | 1.7 | Bottleneck detection | ☐ | ☐ |
 | 1.8 | Engine API, CLI and benchmark | ☐ | ☐ |
@@ -427,6 +427,10 @@ YYYY-MM-DD  step X.Y  <summary>  docs: RUN_GUIDE(<sections>) KB(<sections>) | do
 2026-12-04  step 0.4  CI workflow written, passes locally; not yet run on GitHub  docs: RUN_GUIDE(8)
 2026-12-04  step 0.5  diagram schema, 3 fixtures, 12 tests  docs: KB(4,ADR-006); RUN_GUIDE: no change
 2026-12-04  step 1.1  heap, kernel, seeded streams, distributions  docs: KB(3,7,ADR-002,ADR-005); RUN_GUIDE: no change
+2026-12-04  step 1.2  request model, links, hop events  docs: KB(4)
+2026-12-04  step 1.3  six node types  docs: KB(4)
+2026-12-04  step 1.4  timeouts, retries, back-pressure; retry-storm findings  docs: KB(5.6,13); PLAN 1.4 and 5.2 revised
+2026-12-04  step 1.5  windowed metrics and log histogram  docs: KB(6,13); RUN_GUIDE: no change
 ```
 
 ---

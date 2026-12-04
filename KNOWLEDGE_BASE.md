@@ -132,7 +132,19 @@ Each tick: `simTarget = simNow + wallDelta × speed`, capped (e.g. at 250 ms of 
 
 ## 4. How each component is modelled
 
-Fill in exact parameters, defaults and units as the schema (step 0.5) and nodes (step 1.3) are built. Each component lists what it **does not** model so the simplifications are honest.
+Defaults below come from the schema. Each component lists what it **does not** model so the simplifications are honest.
+
+| Box | Defaults |
+|---|---|
+| Client | 100 RPS, timeout 2 s, 0 retries, backoff 100 ms to 5 s, full jitter |
+| Load balancer | round-robin, 0.5 ms overhead |
+| Service | 10 workers, 1 replica, queue 100 per replica, exponential 20 ms |
+| Cache | hit ratio 0.8, hit latency 1 ms, no ops limit |
+| Queue | depth 10,000, 10 consumers, exponential 50 ms, ack 2 ms |
+| Database | 20 connections, 1 replica, read exp 5 ms, write exp 15 ms, 90% reads, 100 waiting per replica |
+| Edge | 1 ms each way |
+
+A client or cache has at most one output. A service or queue calls **all** its outputs in order and stops at the first failure. A load balancer picks **one**. Replicas of a service or database pool their workers behind one shared queue.
 
 ### Client (traffic source)
 - Params: `rps`, traffic profile (steady / ramp / spike / step), `timeoutMs`, retry policy (`maxRetries`, `baseBackoffMs`, `maxBackoffMs`, `jitter`).
@@ -198,10 +210,27 @@ Retry budgets (retries ≤ 10% of requests), circuit breakers, load shedding by 
 
 ---
 
+### 5.6 Measured in this engine (step 1.4)
+Setup: 360 RPS into 4 workers × 10 ms exponential service (capacity 400 RPS, ρ = 0.9), queue 200, 60 s, seed 1.
+
+| Client policy | Goodput (RPS) | Failed requests |
+|---|---|---|
+| timeout 60 ms, 5 immediate retries | 3 | 99.3% |
+| timeout 60 ms, 5 retries with backoff + jitter | 3 | 99.2% |
+| timeout 60 ms, 1 immediate retry | 3 | 99.3% |
+| timeout 60 ms, no retries | 305 | 15.0% |
+| timeout 1000 ms, 5 immediate retries | 359 | 0.0% |
+| timeout 1000 ms, 2 retries with backoff + jitter | 359 | 0.0% |
+
+Lessons: the trigger is a timeout shorter than ordinary tail latency. Any retrying then pushes load past capacity, the queue stays full, and almost every answer arrives after the client has gone. Backoff delays retries but does not reduce how many there are, so under *sustained* load it does not help. It should matter after a *temporary* spike; test that once traffic profiles exist (step 5.1).
+
+---
+
 ## 6. Measuring: percentiles, histograms, utilisation
 
 - **Never average percentiles.** The average of two p99s is not the p99 of the combined data. Merge histograms, then read the percentile.
-- **Log-bucketed histograms** (e.g. buckets growing by ~5–10%) keep relative error bounded across µs to minutes in a few hundred buckets. Libraries to study: HdrHistogram, t-digest, DDSketch.
+- **In this engine:** windows of 1 s (sim time); summaries include only windows that start at or after warm-up. Client counters describe whole requests (latency = end to end, successes only, including retries); other boxes count attempts, and their latency is time from arrival to reply. `wasted` counts work finished for an attempt the client had abandoned.
+- **Log-bucketed histograms** (5% growth here, from 0.01 ms) keep relative error bounded across µs to minutes in a few hundred buckets. Libraries to study: HdrHistogram, t-digest, DDSketch.
 - **Time-weighted averages** for queue length: weight each value by how long it held, not by how many times it was sampled.
 - **Utilisation** per window = busy worker-time / (c × window length).
 - **Throughput vs goodput**: show both; the gap between them is how much capacity is wasted on failures and retries.
@@ -336,7 +365,14 @@ Why:
 Fix / lesson:
 ```
 
-*(none yet)*
+### Backoff did not fix the retry storm (step 1.4, 2026-12-04)
+What happened: the plan expected jittered backoff to restore goodput; it did not.
+Why: backoff changes when retries happen, not how many, and the 60 ms timeout kept producing them.
+Fix / lesson: see §5.6. Check scenario claims against the engine before writing the lesson text.
+
+### Cache utilisation was 0 in summaries (step 1.5, 2026-12-04)
+What happened: the ops-limit utilisation was applied to live snapshots only.
+Fix / lesson: snapshots and summaries now share one `nodeStats` function.
 
 ---
 
