@@ -125,12 +125,13 @@ Adminer login: system `PostgreSQL`, server `postgres`, user `sds`, password `sds
 
 ---
 
-## 8. Testing *(planned)*
+## 8. Testing *(unit and validation suites working; API e2e and Playwright planned)*
 
 ```bash
 pnpm test                               # all unit tests
-pnpm --filter sim-engine test           # engine only (fast; run constantly)
-pnpm --filter sim-engine test validation   # queueing-theory validation suite (step 1.6, slower)
+pnpm build                              # engine tests need @sds/shared built first
+pnpm --filter @sds/sim-engine test      # engine only (a few seconds; run constantly)
+pnpm --filter @sds/sim-engine exec vitest run validation --disableConsoleIntercept   # prints theory vs simulated
 pnpm --filter api test:e2e              # API against Docker Postgres (step 6.1)
 pnpm test:e2e                           # Playwright (step 7.1)
 pnpm test:e2e --headed --debug          # watch Playwright drive the browser

@@ -236,15 +236,21 @@ Lessons: the trigger is a timeout shorter than ordinary tail latency. Any retryi
 - **Throughput vs goodput**: show both; the gap between them is how much capacity is wasted on failures and retries.
 - **Coordinated omission**: load generators that wait for a response before sending the next request under-report latency. The simulator's open-loop Poisson clients avoid this; worth explaining to users.
 
-### Validation results (fill in at step 1.6)
+### Validation results (step 1.6, 2026-12-04)
+`packages/sim-engine/test/validation.test.ts`: 10 ms exponential service, seed 1, 4,000 s simulated, 20 s warm-up.
 
 | Model | ρ | Theory W (ms) | Simulated W (ms) | Error |
 |-------|---|---------------|------------------|-------|
-| M/M/1 | 0.5 | | | |
-| M/M/1 | 0.8 | | | |
-| M/M/1 | 0.9 | | | |
-| M/M/4 | 0.8 | | | |
-| Little's Law check | — | | | |
+| M/M/1 | 0.5 | 20.00 | 20.16 | 0.8% |
+| M/M/1 | 0.8 | 50.00 | 49.46 | 1.1% |
+| M/M/1 | 0.9 | 100.00 | 98.04 | 2.0% |
+| M/M/4 | 0.5 | 10.87 | 10.85 | 0.2% |
+| M/M/4 | 0.8 | 17.46 | 17.42 | 0.2% |
+| M/M/4 | 0.9 | 29.69 | 29.75 | 0.2% |
+
+Little's law (L = λW) held within 1% in all six runs. Cache backend load matched (1 − h)·λ within 2%. Utilisation matched ρ within 2%.
+
+Note: Erlang C is computed through the Erlang B recursion `B(k) = a·B(k−1) / (k + a·B(k−1))`, then `P(wait) = B / (1 − ρ + ρ·B)`, which cannot overflow.
 
 ---
 
