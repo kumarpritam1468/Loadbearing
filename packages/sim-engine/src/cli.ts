@@ -23,7 +23,8 @@ function main() {
   });
   const [file] = positionals;
   if (!file) throw new Error(USAGE);
-  const input = JSON.parse(readFileSync(file, 'utf8'));
+  const json = JSON.parse(readFileSync(file, 'utf8'));
+  const input = json.diagram ?? json; // a scenario file wraps its diagram
   if (values.warmup) input.settings = { ...input.settings, warmupMs: ms(values.warmup) };
   const seed = values.seed === undefined ? undefined : Number(values.seed);
   if (seed !== undefined && !Number.isInteger(seed)) throw new Error('--seed must be an integer');

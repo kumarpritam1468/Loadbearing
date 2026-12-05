@@ -1,0 +1,114 @@
+{
+  "id": "absorb-a-spike",
+  "title": "Absorb a spike with a queue",
+  "summary": "Orders arrive five times faster for ten seconds.",
+  "intro": "An order service writes each order to the database. At 15 s a sale starts and traffic goes from 200 to 1,000 orders a second for 10 s. The database cannot be made bigger.",
+  "hints": [
+    "The database can write about 500 orders a second. The sale sends 1,000.",
+    "The customer does not need to wait for the write. Something could hold orders until the database catches up.",
+    "Delete the connection from the API to the database. Connect API → Queue → Database.",
+    "Set the queue consumers to 10 and their service time to a constant 1 ms."
+  ],
+  "goals": [
+    {
+      "metric": "errorRate",
+      "max": 0.01
+    },
+    {
+      "metric": "p99",
+      "maxMs": 200
+    },
+    {
+      "metric": "backlog",
+      "max": 100
+    }
+  ],
+  "locked": {
+    "client": ["rps", "profile", "timeoutMs", "retry"],
+    "db": ["connections", "replicas", "writeLatency", "readRatio", "maxWaiting"]
+  },
+  "diagram": {
+    "schemaVersion": 1,
+    "nodes": [
+      {
+        "id": "client",
+        "type": "client",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "params": {
+          "rps": 200,
+          "timeoutMs": 2000,
+          "profile": {
+            "type": "spike",
+            "atMs": 15000,
+            "durationMs": 10000,
+            "multiplier": 5
+          }
+        }
+      },
+      {
+        "id": "api",
+        "type": "service",
+        "position": {
+          "x": 260,
+          "y": 0
+        },
+        "params": {
+          "workers": 100,
+          "maxQueue": 200,
+          "serviceTime": {
+            "type": "exponential",
+            "mean": 5
+          }
+        },
+        "label": "Order API"
+      },
+      {
+        "id": "db",
+        "type": "database",
+        "position": {
+          "x": 780,
+          "y": 0
+        },
+        "params": {
+          "connections": 10,
+          "writeLatency": {
+            "type": "exponential",
+            "mean": 20
+          },
+          "readRatio": 0,
+          "maxWaiting": 100
+        },
+        "label": "Database"
+      }
+    ],
+    "edges": [
+      {
+        "id": "client-api",
+        "from": "client",
+        "to": "api",
+        "networkLatency": {
+          "type": "constant",
+          "value": 1
+        }
+      },
+      {
+        "id": "api-db",
+        "from": "api",
+        "to": "db",
+        "networkLatency": {
+          "type": "constant",
+          "value": 1
+        }
+      }
+    ],
+    "settings": {
+      "seed": 42,
+      "durationMs": 60000,
+      "warmupMs": 5000,
+      "speed": 5
+    }
+  }
+}

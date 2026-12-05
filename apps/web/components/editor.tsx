@@ -1,16 +1,22 @@
 'use client';
 
-import { ReactFlowProvider } from '@xyflow/react';
+import { ReactFlowProvider, useReactFlow } from '@xyflow/react';
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
 import { useEffect, useState, type ReactNode } from 'react';
 import { startAutosave } from '@/lib/persistence';
-import { controller, useSim } from '@/lib/sim/controller';
+import { startRunRecorder } from '@/lib/runs';
+import { startScenarioMemory } from '@/lib/scenario';
+import { controller } from '@/lib/sim/controller';
 import { useStore } from '@/lib/store';
-import { Canvas } from './canvas';
+import { Canvas, FIT } from './canvas';
+import { InsightCards } from './insight-cards';
 import { Inspector } from './inspector';
+import { MetricsDrawer } from './metrics-drawer';
 import { Palette } from './palette';
 import { ParticleLayer } from './particle-layer';
 import { RunBar } from './run-bar';
+import { ScenarioPanel } from './scenario-panel';
+import { ScenarioPicker } from './scenario-picker';
 
 const HINT_MS = 5000;
 
@@ -20,21 +26,25 @@ function Drawer({
   size,
   className,
   children,
+  onSettled,
 }: {
   open: boolean;
   axis: 'width' | 'height';
   size: number;
   className: string;
   children: ReactNode;
+  /** Called once the drawer has finished opening or closing. */
+  onSettled?: () => void;
 }) {
   return (
-    <AnimatePresence initial={false}>
+    <AnimatePresence initial={false} onExitComplete={onSettled}>
       {open && (
         <motion.div
           initial={{ [axis]: 0 }}
           animate={{ [axis]: size }}
           exit={{ [axis]: 0 }}
           transition={{ duration: 0.2 }}
+          onAnimationComplete={onSettled}
           className={`shrink-0 overflow-hidden border-neutral-800 ${className}`}
         >
           {children}
@@ -92,34 +102,49 @@ function useUndoKeys() {
   }, []);
 }
 
-function Totals() {
-  const global = useSim((s) => s.snapshot?.global);
+/** The guide and insights sit above the inspector, and below it while something is selected. */
+function SidePanel() {
+  const selected = useStore(
+    (s) => s.nodes.some((n) => n.selected) || s.edges.some((e) => e.selected),
+  );
   return (
-    <div className="space-y-2 p-3 text-sm text-neutral-400">
-      {global && (
-        <p className="text-neutral-200 tabular-nums">
-          Last window: {Math.round(global.goodput).toLocaleString('en-US')} successful/s ·{' '}
-          {(global.errorRate * 100).toFixed(1)}% errors · p50 {Math.round(global.p50)} ms · p99{' '}
-          {Math.round(global.p99)} ms
-        </p>
-      )}
-      <p className="text-neutral-500">Charts over time arrive in Phase 4.</p>
+    <div className="flex h-full w-72 flex-col overflow-y-auto">
+      <div className={`space-y-3 p-3 pb-0 empty:hidden ${selected ? 'order-2 pb-3' : ''}`}>
+        <ScenarioPanel />
+        <InsightCards />
+      </div>
+      <Inspector />
     </div>
   );
 }
 
 export function Editor() {
+  return (
+    <ReactFlowProvider>
+      <Workspace />
+    </ReactFlowProvider>
+  );
+}
+
+function Workspace() {
+  const { fitView } = useReactFlow();
+  // The metrics drawer takes a good part of the height: bring the diagram back into view.
+  const reframe = () => void fitView(FIT);
   const panels = useStore((s) => s.panels);
   const isEmpty = useStore((s) => s.nodes.length === 0);
   // localStorage only exists in the browser, so render nothing until it has been read.
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const stop = startAutosave(window.localStorage);
+    const stopRuns = startRunRecorder(window.localStorage, () => useStore.getState().settings.seed);
+    const stopScenario = startScenarioMemory(window.localStorage);
     setReady(true);
     window.addEventListener('pagehide', stop);
     return () => {
       window.removeEventListener('pagehide', stop);
       stop();
+      stopRuns();
+      stopScenario();
       controller.dispose();
     };
   }, []);
@@ -128,34 +153,39 @@ export function Editor() {
   if (!ready) return null;
   return (
     <MotionConfig reducedMotion="user">
-      <ReactFlowProvider>
-        <div className="flex h-dvh flex-col">
-          <RunBar />
-          <div className="flex min-h-0 flex-1">
-            <Drawer open={panels.palette} axis="width" size={192} className="border-r">
-              <Palette />
-            </Drawer>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <main className="relative min-h-0 flex-1">
-                <Canvas />
-                <ParticleLayer />
-                <Hint />
-                {isEmpty && (
-                  <p className="pointer-events-none absolute inset-0 grid place-content-center text-neutral-500">
-                    Drag a box here, or import a diagram.
-                  </p>
-                )}
-              </main>
-              <Drawer open={panels.metrics} axis="height" size={180} className="border-t">
-                <Totals />
-              </Drawer>
-            </div>
-            <Drawer open={panels.inspector} axis="width" size={288} className="border-l">
-              <Inspector />
+      <div className="flex h-dvh flex-col">
+        <RunBar />
+        <div className="flex min-h-0 flex-1">
+          <Drawer open={panels.palette} axis="width" size={192} className="border-r">
+            <Palette />
+          </Drawer>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <main className="relative min-h-0 flex-1">
+              <Canvas />
+              <ParticleLayer />
+              <Hint />
+              {isEmpty && (
+                <p className="pointer-events-none absolute inset-0 grid place-content-center text-neutral-500">
+                  Drag a box here, or import a diagram.
+                </p>
+              )}
+            </main>
+            <Drawer
+              open={panels.metrics}
+              onSettled={reframe}
+              axis="height"
+              size={280}
+              className="border-t"
+            >
+              <MetricsDrawer />
             </Drawer>
           </div>
+          <Drawer open={panels.inspector} axis="width" size={288} className="border-l">
+            <SidePanel />
+          </Drawer>
         </div>
-      </ReactFlowProvider>
+      </div>
+      <ScenarioPicker />
     </MotionConfig>
   );
 }

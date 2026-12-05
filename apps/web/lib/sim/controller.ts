@@ -1,4 +1,4 @@
-import type { Snapshot } from '@sds/sim-engine';
+import type { Snapshot, Summary } from '@sds/sim-engine';
 import { create } from 'zustand';
 import { toDiagram, type Graph } from '../diagram';
 import { useStore } from '../store';
@@ -11,11 +11,26 @@ interface SimState {
   behind: boolean;
   /** The latest closed metrics window. */
   snapshot: Snapshot | null;
+  /** Every closed window of this run, oldest first. */
+  history: Snapshot[];
+  summary: Summary | null;
+  /** Parameters were changed after the run began, so its totals mix two designs. */
+  edited: boolean;
   /** Changes whenever a run is started or thrown away, so drawings of the old one are dropped. */
   run: number;
 }
 
-const idle = { status: 'idle', timeMs: 0, behind: false, snapshot: null } as const;
+const MAX_HISTORY = 3600;
+
+const idle = {
+  status: 'idle' as const,
+  timeMs: 0,
+  behind: false,
+  snapshot: null,
+  history: [] as Snapshot[],
+  summary: null,
+  edited: false,
+};
 
 /** What the main thread knows about the run. The simulation itself lives in the worker. */
 export const useSim = create<SimState>()(() => ({ ...idle, run: 0 }));
@@ -52,12 +67,16 @@ export function createController(spawn: () => SimWorker) {
   const receive = ({ data }: MessageEvent<Report>) => {
     if (data.generation !== generation) return;
     if (data.type === 'error') return fail(data.message);
-    useSim.setState({
+    useSim.setState((s) => ({
       status: data.status,
       timeMs: data.timeMs,
       behind: data.behind,
-      ...(data.snapshot && { snapshot: data.snapshot }),
-    });
+      ...(data.windows.length && {
+        snapshot: data.windows.at(-1),
+        history: [...s.history, ...data.windows].slice(-MAX_HISTORY),
+        summary: data.summary,
+      }),
+    }));
     if (data.hops.length) for (const listen of hopListeners) listen(data.hops, edgeIds);
   };
 
@@ -94,8 +113,15 @@ export function createController(spawn: () => SimWorker) {
 
     unwatch ??= useStore.subscribe((next, previous) => {
       const changes = diffGraph(previous, next);
-      if (changes === 'restart') start(useSim.getState().status !== 'paused');
-      else changes.forEach(send);
+      if (changes === 'restart') {
+        const { status } = useSim.getState();
+        // A finished run is simply dropped: starting a new one while someone edits would surprise.
+        if (status === 'finished') stop();
+        else start(status === 'playing');
+      } else {
+        if (changes.some((c) => c.type === 'patch')) useSim.setState({ edited: true });
+        changes.forEach(send);
+      }
     });
   };
 

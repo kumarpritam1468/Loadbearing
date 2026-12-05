@@ -1,0 +1,88 @@
+{
+  "id": "retry-storm",
+  "title": "Retry storm",
+  "summary": "Impatient clients turn a busy service into a broken one.",
+  "intro": "The service is busy but has enough capacity. Its clients give up after 60 ms and retry five times at once. At 20 s traffic doubles for 5 s. Watch whether the system recovers afterwards.",
+  "hints": [
+    "Compare the requests arriving at the API with the 300 a second the client creates. The surplus is retries.",
+    "A 60 ms timeout is shorter than an ordinary slow request here. Raise it to 1,000 ms.",
+    "The spike still overflows the queue for a few seconds. Give retries room: base backoff 500 ms with full jitter, up to 5 retries, so they return after the spike has passed."
+  ],
+  "goals": [
+    {
+      "metric": "errorRate",
+      "max": 0.02
+    },
+    {
+      "metric": "p99",
+      "maxMs": 8000
+    }
+  ],
+  "locked": {
+    "client": ["rps", "profile"],
+    "api": ["workers", "replicas", "maxQueue", "serviceTime"]
+  },
+  "diagram": {
+    "schemaVersion": 1,
+    "nodes": [
+      {
+        "id": "client",
+        "type": "client",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "params": {
+          "rps": 300,
+          "timeoutMs": 60,
+          "profile": {
+            "type": "spike",
+            "atMs": 20000,
+            "durationMs": 5000,
+            "multiplier": 2
+          },
+          "retry": {
+            "maxRetries": 5,
+            "baseBackoffMs": 0,
+            "maxBackoffMs": 0,
+            "jitter": "none"
+          }
+        }
+      },
+      {
+        "id": "api",
+        "type": "service",
+        "position": {
+          "x": 280,
+          "y": 0
+        },
+        "params": {
+          "workers": 4,
+          "maxQueue": 200,
+          "serviceTime": {
+            "type": "exponential",
+            "mean": 10
+          }
+        },
+        "label": "API"
+      }
+    ],
+    "edges": [
+      {
+        "id": "client-api",
+        "from": "client",
+        "to": "api",
+        "networkLatency": {
+          "type": "constant",
+          "value": 1
+        }
+      }
+    ],
+    "settings": {
+      "seed": 42,
+      "durationMs": 60000,
+      "warmupMs": 5000,
+      "speed": 5
+    }
+  }
+}

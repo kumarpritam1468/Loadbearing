@@ -1,5 +1,17 @@
 @import 'tailwindcss';
 @import '@xyflow/react/dist/style.css';
+@import 'uplot/dist/uPlot.min.css';
+
+.u-legend {
+  font-size: 11px;
+  line-height: 1.2;
+  color: #a3a3a3;
+}
+
+/* The first legend entry repeats the x axis. */
+.u-legend .u-series:first-child {
+  display: none;
+}
 
 .react-flow__handle {
   width: 11px;

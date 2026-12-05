@@ -1,0 +1,118 @@
+{
+  "id": "scale-out",
+  "title": "Scale out behind a load balancer",
+  "summary": "One instance is three times slower than the other.",
+  "intro": "Two instances share 1,000 requests a second behind a round-robin load balancer. One runs on older hardware. You may not change the instances or the traffic.",
+  "hints": [
+    "Compare the two rings. Round-robin sends each instance the same share.",
+    "The slow one can serve about 330 a second; it is being sent 500.",
+    "Select the load balancer and switch the policy to least-connections."
+  ],
+  "goals": [
+    {
+      "metric": "errorRate",
+      "max": 0.01
+    },
+    {
+      "metric": "p99",
+      "maxMs": 400
+    }
+  ],
+  "locked": {
+    "client": ["rps", "profile", "timeoutMs", "retry"],
+    "fast": ["workers", "replicas", "serviceTime", "maxQueue"],
+    "slow": ["workers", "replicas", "serviceTime", "maxQueue"]
+  },
+  "diagram": {
+    "schemaVersion": 1,
+    "nodes": [
+      {
+        "id": "client",
+        "type": "client",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "params": {
+          "rps": 1000
+        }
+      },
+      {
+        "id": "lb",
+        "type": "loadBalancer",
+        "position": {
+          "x": 240,
+          "y": 0
+        },
+        "params": {}
+      },
+      {
+        "id": "fast",
+        "type": "service",
+        "position": {
+          "x": 500,
+          "y": -140
+        },
+        "params": {
+          "workers": 20,
+          "serviceTime": {
+            "type": "exponential",
+            "mean": 20
+          }
+        },
+        "label": "New instance"
+      },
+      {
+        "id": "slow",
+        "type": "service",
+        "position": {
+          "x": 500,
+          "y": 140
+        },
+        "params": {
+          "workers": 20,
+          "serviceTime": {
+            "type": "exponential",
+            "mean": 60
+          }
+        },
+        "label": "Old instance"
+      }
+    ],
+    "edges": [
+      {
+        "id": "client-lb",
+        "from": "client",
+        "to": "lb",
+        "networkLatency": {
+          "type": "constant",
+          "value": 1
+        }
+      },
+      {
+        "id": "lb-fast",
+        "from": "lb",
+        "to": "fast",
+        "networkLatency": {
+          "type": "constant",
+          "value": 1
+        }
+      },
+      {
+        "id": "lb-slow",
+        "from": "lb",
+        "to": "slow",
+        "networkLatency": {
+          "type": "constant",
+          "value": 1
+        }
+      }
+    ],
+    "settings": {
+      "seed": 42,
+      "durationMs": 60000,
+      "warmupMs": 5000,
+      "speed": 5
+    }
+  }
+}

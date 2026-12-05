@@ -11,8 +11,43 @@ const ms = z.number().min(0).max(3_600_000);
 const constant = (value: number) => ({ type: 'constant' as const, value });
 const exponential = (mean: number) => ({ type: 'exponential' as const, mean });
 
+const multiplier = z.number().min(0).max(100);
+
+/** How the request rate changes over a run, as a multiple of `rps`. */
+export const trafficProfileSchema = z
+  .discriminatedUnion('type', [
+    z.object({ type: z.literal('steady') }),
+    z.object({ type: z.literal('ramp'), startMs: ms, endMs: ms, multiplier }),
+    z.object({ type: z.literal('spike'), atMs: ms, durationMs: ms, multiplier }),
+    z.object({ type: z.literal('step'), atMs: ms, multiplier }),
+  ])
+  .superRefine((p, ctx) => {
+    if (p.type === 'ramp' && p.endMs <= p.startMs) {
+      ctx.addIssue({ code: 'custom', message: 'ramp: end must be after start' });
+    }
+  });
+
+export type TrafficProfile = z.infer<typeof trafficProfileSchema>;
+
+/** Multiple of `rps` in force at simulated time `t`. */
+export function trafficMultiplier(profile: TrafficProfile, t: number): number {
+  switch (profile.type) {
+    case 'steady':
+      return 1;
+    case 'ramp': {
+      const f = Math.min(1, Math.max(0, (t - profile.startMs) / (profile.endMs - profile.startMs)));
+      return 1 + (profile.multiplier - 1) * f;
+    }
+    case 'spike':
+      return t >= profile.atMs && t < profile.atMs + profile.durationMs ? profile.multiplier : 1;
+    case 'step':
+      return t >= profile.atMs ? profile.multiplier : 1;
+  }
+}
+
 export const clientParamsSchema = z.object({
   rps: z.number().min(0).max(1_000_000).default(100),
+  profile: trafficProfileSchema.default({ type: 'steady' }),
   timeoutMs: z.number().positive().max(3_600_000).default(2000),
   retry: z
     .object({

@@ -1,0 +1,186 @@
+{
+  "id": "add-a-cache",
+  "title": "Add a cache",
+  "summary": "The same system: tune the hit ratio and watch database load fall.",
+  "intro": "A cache now sits in front of the database, but only 20% of lookups hit it. You may not add database capacity.",
+  "hints": [
+    "The database receives (1 − hit ratio) × the traffic.",
+    "It can serve about 5,800 queries a second and you want it under 70% busy: about 4,000.",
+    "Select the cache and raise its hit ratio to 80% or more."
+  ],
+  "goals": [
+    {
+      "metric": "errorRate",
+      "max": 0.01
+    },
+    {
+      "metric": "utilisation",
+      "node": "db",
+      "max": 0.7
+    },
+    {
+      "metric": "p99",
+      "maxMs": 100
+    }
+  ],
+  "locked": {
+    "client": ["rps", "profile", "timeoutMs", "retry"],
+    "db": ["connections", "replicas", "readLatency", "writeLatency", "readRatio"]
+  },
+  "diagram": {
+    "schemaVersion": 1,
+    "nodes": [
+      {
+        "id": "client",
+        "type": "client",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "params": {
+          "rps": 10000,
+          "timeoutMs": 1000
+        }
+      },
+      {
+        "id": "lb",
+        "type": "loadBalancer",
+        "position": {
+          "x": 240,
+          "y": 0
+        },
+        "params": {}
+      },
+      {
+        "id": "api-1",
+        "type": "service",
+        "position": {
+          "x": 480,
+          "y": -140
+        },
+        "params": {
+          "workers": 400,
+          "maxQueue": 500,
+          "serviceTime": {
+            "type": "exponential",
+            "mean": 5
+          }
+        },
+        "label": "API 1"
+      },
+      {
+        "id": "api-2",
+        "type": "service",
+        "position": {
+          "x": 480,
+          "y": 140
+        },
+        "params": {
+          "workers": 400,
+          "maxQueue": 500,
+          "serviceTime": {
+            "type": "exponential",
+            "mean": 5
+          }
+        },
+        "label": "API 2"
+      },
+      {
+        "id": "cache",
+        "type": "cache",
+        "position": {
+          "x": 720,
+          "y": 0
+        },
+        "params": {
+          "hitRatio": 0.2
+        },
+        "label": "Cache"
+      },
+      {
+        "id": "db",
+        "type": "database",
+        "position": {
+          "x": 960,
+          "y": 0
+        },
+        "params": {
+          "connections": 50,
+          "readLatency": {
+            "type": "exponential",
+            "mean": 8
+          },
+          "writeLatency": {
+            "type": "exponential",
+            "mean": 20
+          },
+          "readRatio": 0.95,
+          "maxWaiting": 500
+        },
+        "label": "Database"
+      }
+    ],
+    "edges": [
+      {
+        "id": "client-lb",
+        "from": "client",
+        "to": "lb",
+        "networkLatency": {
+          "type": "constant",
+          "value": 5
+        }
+      },
+      {
+        "id": "lb-api-1",
+        "from": "lb",
+        "to": "api-1",
+        "networkLatency": {
+          "type": "constant",
+          "value": 1
+        }
+      },
+      {
+        "id": "lb-api-2",
+        "from": "lb",
+        "to": "api-2",
+        "networkLatency": {
+          "type": "constant",
+          "value": 1
+        }
+      },
+      {
+        "id": "api-1-cache",
+        "from": "api-1",
+        "to": "cache",
+        "networkLatency": {
+          "type": "constant",
+          "value": 1
+        }
+      },
+      {
+        "id": "api-2-cache",
+        "from": "api-2",
+        "to": "cache",
+        "networkLatency": {
+          "type": "constant",
+          "value": 1
+        }
+      },
+      {
+        "id": "cache-db",
+        "from": "cache",
+        "to": "db",
+        "networkLatency": {
+          "type": "constant",
+          "value": 1
+        }
+      }
+    ],
+    "settings": {
+      "seed": 42,
+      "durationMs": 60000,
+      "warmupMs": 5000,
+      "speed": 5
+    }
+  }
+}

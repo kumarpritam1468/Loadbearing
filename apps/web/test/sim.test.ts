@@ -32,7 +32,9 @@ function setup(speed = 1) {
   /** Run for this much wall-clock time and return the newest snapshot. */
   const run = (wallMs: number) => {
     for (let t = 0; t < wallMs; t += 100) host.tick(100);
-    return frames().findLast((f) => f.snapshot)!.snapshot!;
+    return frames()
+      .flatMap((f) => f.windows)
+      .at(-1)!;
   };
   return { host, reports, frames, run };
 }

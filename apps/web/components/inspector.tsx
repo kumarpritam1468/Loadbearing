@@ -1,16 +1,73 @@
 'use client';
 
-import { distributionSchema, settingsSchema, type Distribution } from '@sds/shared';
+import {
+  distributionSchema,
+  settingsSchema,
+  trafficProfileSchema,
+  type Distribution,
+  type TrafficProfile,
+} from '@sds/shared';
 import type { z } from 'zod';
 import { CATALOG } from '@/lib/catalog';
 import type { BoxNode, LinkEdge } from '@/lib/diagram';
 import { convert, fieldsOf, META, type Field } from '@/lib/fields';
 import { useStore } from '@/lib/store';
 import { DraftInput, Select, toNumber } from './inputs';
+import { NodeHistory } from './sparkline';
 
 const DISTRIBUTIONS = ['constant', 'uniform', 'exponential', 'normal', 'lognormal'] as const;
 
 const firstError = (error: z.ZodError) => error.issues[0]!.message;
+
+const PROFILES: Record<TrafficProfile['type'], TrafficProfile> = {
+  steady: { type: 'steady' },
+  ramp: { type: 'ramp', startMs: 10_000, endMs: 40_000, multiplier: 3 },
+  spike: { type: 'spike', atMs: 15_000, durationMs: 10_000, multiplier: 3 },
+  step: { type: 'step', atMs: 20_000, multiplier: 2 },
+};
+const PROFILE_LABELS: Record<string, { label: string; unit: string }> = {
+  startMs: { label: 'Starts at', unit: 'ms' },
+  endMs: { label: 'Ends at', unit: 'ms' },
+  atMs: { label: 'Starts at', unit: 'ms' },
+  durationMs: { label: 'Lasts', unit: 'ms' },
+  multiplier: { label: 'Peak rate', unit: '× RPS' },
+};
+
+function ProfileField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: TrafficProfile;
+  onChange: (value: TrafficProfile) => string | null;
+}) {
+  return (
+    <fieldset className="space-y-2 rounded border border-neutral-800 p-2">
+      <legend className="px-1 text-xs text-neutral-300">{label}</legend>
+      <Select
+        label="Shape"
+        value={value.type}
+        options={Object.keys(PROFILES)}
+        onChange={(type) => onChange(PROFILES[type as TrafficProfile['type']])}
+      />
+      {Object.entries(value)
+        .filter(([key]) => key !== 'type')
+        .map(([key, v]) => (
+          <DraftInput
+            key={`${value.type}-${key}`}
+            label={PROFILE_LABELS[key]!.label}
+            unit={PROFILE_LABELS[key]!.unit}
+            value={String(v)}
+            onCommit={(text) => {
+              const parsed = trafficProfileSchema.safeParse({ ...value, [key]: toNumber(text) });
+              return parsed.success ? onChange(parsed.data) : firstError(parsed.error);
+            }}
+          />
+        ))}
+    </fieldset>
+  );
+}
 
 function DistributionField({
   label,
@@ -95,6 +152,15 @@ function Fields({
             onChange={(v) => onChange(field.key, v)}
           />
         );
+      case 'profile':
+        return (
+          <ProfileField
+            key={field.key}
+            label={label}
+            value={value as TrafficProfile}
+            onChange={(v) => onChange(field.key, v)}
+          />
+        );
       case 'group': {
         const group = value as Record<string, unknown>;
         return (
@@ -144,6 +210,7 @@ function NodeForm({ node }: { node: BoxNode }) {
         <h2 className="text-sm font-semibold">{title}</h2>
         <p className="text-xs text-neutral-500">{blurb}</p>
       </header>
+      <NodeHistory id={node.id} />
       <DraftInput
         label="Name"
         inputMode="text"
@@ -215,7 +282,7 @@ export function Inspector() {
   );
 
   return (
-    <div className="h-full w-72 space-y-3 overflow-y-auto p-3">
+    <div className="w-72 shrink-0 space-y-3 p-3">
       {many ? (
         <p className="text-sm text-neutral-400">Several items selected. Select one to edit it.</p>
       ) : node ? (

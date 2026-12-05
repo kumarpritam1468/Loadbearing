@@ -1,4 +1,4 @@
-import type { NodeParams } from '@sds/shared';
+import { trafficMultiplier, type NodeParams } from '@sds/shared';
 import type { SimEvent } from '../kernel.js';
 import type { Rng } from '../rng.js';
 import { exponential } from '../sampler.js';
@@ -22,7 +22,9 @@ export class ClientNode extends SimNode {
   }
 
   configure(params: NodeParams<'client'>): void {
-    const rateChanged = params.rps !== this.params?.rps;
+    const rateChanged =
+      params.rps !== this.params?.rps ||
+      JSON.stringify(params.profile) !== JSON.stringify(this.params.profile);
     this.params = params;
     // Poisson arrivals are memoryless, so redrawing the next gap is statistically fine.
     if (this.started && rateChanged) this.scheduleArrival();
@@ -41,10 +43,15 @@ export class ClientNode extends SimNode {
   private scheduleArrival(): void {
     if (this.nextArrival) this.ctx.kernel.cancel(this.nextArrival);
     this.nextArrival = undefined;
-    if (this.params.rps <= 0 || !this.outputs.length) return;
-    const gap = exponential(1000 / this.params.rps, this.rng);
+    const { rps, profile } = this.params;
+    const peak = rps * (profile.type === 'steady' ? 1 : Math.max(1, profile.multiplier));
+    if (peak <= 0 || !this.outputs.length) return;
+    // Time-varying Poisson by thinning: draw at the peak rate, then keep rate(t) / peak of them.
+    const gap = exponential(1000 / peak, this.rng);
     this.nextArrival = this.ctx.kernel.schedule(gap, () => {
       this.scheduleArrival();
+      const rate = rps * trafficMultiplier(profile, this.ctx.kernel.now);
+      if (rate < peak && this.rng() * peak >= rate) return;
       this.touch();
       this.inFlight++;
       this.window.arrivals++;

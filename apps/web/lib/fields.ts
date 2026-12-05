@@ -5,6 +5,7 @@ export type Field =
   | { kind: 'number'; key: string; optional: boolean }
   | { kind: 'enum'; key: string; options: string[] }
   | { kind: 'distribution'; key: string }
+  | { kind: 'profile'; key: string }
   | { kind: 'group'; key: string; fields: Field[] };
 
 type JsonSchema = {
@@ -25,6 +26,7 @@ export function fieldsOf(schema: z.ZodType): Field[] {
 function walk(schema: JsonSchema): Field[] {
   return Object.entries(schema.properties ?? {}).map(([key, p]): Field => {
     if (p.enum) return { kind: 'enum', key, options: p.enum };
+    if (key === 'profile') return { kind: 'profile', key };
     if (p.oneOf || p.anyOf) return { kind: 'distribution', key };
     if (p.type === 'object') return { kind: 'group', key, fields: walk(p) };
     if (p.type === 'number' || p.type === 'integer') {
@@ -45,6 +47,7 @@ interface Meta {
 export const META: Record<string, Meta> = {
   rps: { label: 'Request rate', unit: 'RPS' },
   timeoutMs: { label: 'Timeout', unit: 'ms' },
+  profile: { label: 'Traffic profile' },
   retry: { label: 'Retries' },
   maxRetries: { label: 'Max retries' },
   baseBackoffMs: { label: 'Base backoff', unit: 'ms' },

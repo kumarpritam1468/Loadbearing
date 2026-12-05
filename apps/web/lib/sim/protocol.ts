@@ -1,5 +1,5 @@
 import type { Diagram } from '@sds/shared';
-import type { Patch, Snapshot } from '@sds/sim-engine';
+import type { Patch, Snapshot, Summary } from '@sds/sim-engine';
 
 /** How often the worker advances the clock and reports back. */
 export const TICK_MS = 1000 / 15;
@@ -32,8 +32,10 @@ export interface Frame {
   status: 'playing' | 'paused' | 'finished';
   /** The engine could not keep up with the requested speed during this tick. */
   behind: boolean;
-  /** Present only when a new metrics window has closed. */
-  snapshot?: Snapshot;
+  /** Metrics windows closed since the last frame, oldest first. Usually none or one. */
+  windows: Snapshot[];
+  /** Totals after warm-up; present when `windows` is not empty. */
+  summary?: Summary;
   /** Sampled hops, `HOP_STRIDE` numbers each. Offsets and travel times are wall-clock ms. */
   hops: Float32Array<ArrayBuffer>;
 }

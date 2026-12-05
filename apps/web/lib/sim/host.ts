@@ -1,4 +1,4 @@
-import { Simulation } from '@sds/sim-engine';
+import { Simulation, type Snapshot } from '@sds/sim-engine';
 import { MAX_PARTICLES, MIN_TRAVEL_MS, type Command, type Report } from './protocol';
 import { sampleHops } from './sample';
 
@@ -16,7 +16,7 @@ export class SimHost {
   private playing = false;
   private speed = 1;
   private durationMs = 0;
-  private sentSnapshotAt = 0;
+  private windows: Snapshot[] = [];
 
   constructor(
     private readonly post: (report: Report, transfer?: Transferable[]) => void,
@@ -58,12 +58,14 @@ export class SimHost {
         this.sim = undefined;
         this.generation = command.generation;
         const { diagram } = command;
-        this.sim = new Simulation(diagram);
+        this.windows = [];
+        this.sim = new Simulation(diagram, {
+          onWindow: (snapshot) => this.windows.push(snapshot),
+        });
         this.edgeIndex = new Map(diagram.edges.map((e, i) => [e.id, i]));
         this.speed = diagram.settings.speed;
         this.durationMs = diagram.settings.durationMs;
         this.playing = command.play;
-        this.sentSnapshotAt = 0;
         this.report(false);
         break;
       }
@@ -95,9 +97,8 @@ export class SimHost {
       wallMs,
       budget: Math.ceil((MAX_PARTICLES * wallMs) / MIN_TRAVEL_MS),
     });
-    const latest = sim.getSnapshot();
-    const fresh = latest.timeMs > this.sentSnapshotAt;
-    if (fresh) this.sentSnapshotAt = latest.timeMs;
+    const windows = this.windows;
+    this.windows = [];
     this.post(
       {
         type: 'frame',
@@ -105,7 +106,8 @@ export class SimHost {
         timeMs: sim.timeMs,
         status: sim.timeMs >= this.durationMs ? 'finished' : this.playing ? 'playing' : 'paused',
         behind,
-        ...(fresh && { snapshot: latest }),
+        windows,
+        ...(windows.length && { summary: sim.getSummary() }),
         hops,
       },
       [hops.buffer],

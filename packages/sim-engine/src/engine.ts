@@ -16,6 +16,8 @@ export interface SimulationOptions {
   seed?: number;
   /** Turn off when nothing will draw them. */
   recordHops?: boolean;
+  /** Called each time a metrics window closes. */
+  onWindow?: (snapshot: Snapshot) => void;
 }
 
 export interface NodeSnapshot extends Stats {
@@ -89,6 +91,7 @@ export class Simulation {
   private diagram: Diagram;
   private readonly seed: number;
   private readonly recordHops: boolean;
+  private readonly onWindow?: (snapshot: Snapshot) => void;
   private kernel!: Kernel;
   private nodes!: Map<string, SimNode>;
   private links!: Map<string, Link>;
@@ -106,6 +109,7 @@ export class Simulation {
     this.diagram = parseDiagram(diagram);
     this.seed = options.seed ?? this.diagram.settings.seed;
     this.recordHops = options.recordHops ?? true;
+    this.onWindow = options.onWindow;
     this.reset();
   }
 
@@ -258,5 +262,6 @@ export class Simulation {
     this.latest = { timeMs, nodes: snapshots, global, bottleneck };
     this.history.push({ timeMs, ...global });
     if (this.history.length > MAX_HISTORY) this.history.shift();
+    this.onWindow?.(this.latest);
   }
 }

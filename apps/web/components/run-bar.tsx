@@ -3,13 +3,14 @@
 import { useReactFlow } from '@xyflow/react';
 import { useRef, type ReactNode } from 'react';
 import { settingsSchema } from '@sds/shared';
+import { useScenario } from '@/lib/scenario';
 import { controller, useSim } from '@/lib/sim/controller';
 import { exportJson, useStore, type Panel } from '@/lib/store';
 import { FIT } from './canvas';
 import { inputClass, toNumber } from './inputs';
 
 const button =
-  'rounded border border-neutral-700 px-2.5 py-1 text-sm whitespace-nowrap enabled:hover:border-neutral-500 disabled:opacity-40';
+  'rounded border border-neutral-700 px-2 py-1 text-sm whitespace-nowrap enabled:hover:border-neutral-500 disabled:opacity-40';
 const SPEEDS = [0.25, 0.5, 1, 2, 5, 10];
 const MAX_IMPORT_BYTES = 2_000_000;
 
@@ -72,6 +73,7 @@ async function importFile(file: File, onLoaded: () => void) {
   if (file.size > MAX_IMPORT_BYTES) return setHint('That file is too large to be a diagram.');
   try {
     load(JSON.parse(await file.text()));
+    useScenario.getState().exit();
     onLoaded();
   } catch (error) {
     setHint(`Import failed. ${(error as Error).message}`);
@@ -97,7 +99,7 @@ export function RunBar() {
       <label className="flex items-center gap-1 text-xs text-neutral-400">
         Speed
         <select
-          className={`${inputClass} w-20`}
+          className={`${inputClass} min-w-16`}
           value={speed}
           onChange={(e) => updateSettings({ speed: Number(e.target.value) })}
         >
@@ -114,7 +116,7 @@ export function RunBar() {
         Seed
         <input
           key={seed}
-          className={`${inputClass} w-20`}
+          className={`${inputClass} max-w-16`}
           inputMode="numeric"
           defaultValue={seed}
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
@@ -137,7 +139,16 @@ export function RunBar() {
         <button className={button} onClick={redo} disabled={!canRedo} title="Ctrl/⌘ Shift Z">
           Redo
         </button>
-        <button className={button} onClick={clear}>
+        <button className={button} onClick={() => useScenario.getState().setPicker(true)}>
+          Scenarios
+        </button>
+        <button
+          className={button}
+          onClick={() => {
+            useScenario.getState().exit();
+            clear();
+          }}
+        >
           Clear
         </button>
         <button className={button} onClick={() => file.current?.click()}>
