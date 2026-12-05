@@ -4,10 +4,12 @@ import { ReactFlowProvider } from '@xyflow/react';
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
 import { useEffect, useState, type ReactNode } from 'react';
 import { startAutosave } from '@/lib/persistence';
+import { controller, useSim } from '@/lib/sim/controller';
 import { useStore } from '@/lib/store';
 import { Canvas } from './canvas';
 import { Inspector } from './inspector';
 import { Palette } from './palette';
+import { ParticleLayer } from './particle-layer';
 import { RunBar } from './run-bar';
 
 const HINT_MS = 5000;
@@ -90,6 +92,22 @@ function useUndoKeys() {
   }, []);
 }
 
+function Totals() {
+  const global = useSim((s) => s.snapshot?.global);
+  return (
+    <div className="space-y-2 p-3 text-sm text-neutral-400">
+      {global && (
+        <p className="text-neutral-200 tabular-nums">
+          Last window: {Math.round(global.goodput).toLocaleString('en-US')} successful/s ·{' '}
+          {(global.errorRate * 100).toFixed(1)}% errors · p50 {Math.round(global.p50)} ms · p99{' '}
+          {Math.round(global.p99)} ms
+        </p>
+      )}
+      <p className="text-neutral-500">Charts over time arrive in Phase 4.</p>
+    </div>
+  );
+}
+
 export function Editor() {
   const panels = useStore((s) => s.panels);
   const isEmpty = useStore((s) => s.nodes.length === 0);
@@ -102,6 +120,7 @@ export function Editor() {
     return () => {
       window.removeEventListener('pagehide', stop);
       stop();
+      controller.dispose();
     };
   }, []);
   useUndoKeys();
@@ -119,6 +138,7 @@ export function Editor() {
             <div className="flex min-w-0 flex-1 flex-col">
               <main className="relative min-h-0 flex-1">
                 <Canvas />
+                <ParticleLayer />
                 <Hint />
                 {isEmpty && (
                   <p className="pointer-events-none absolute inset-0 grid place-content-center text-neutral-500">
@@ -127,10 +147,7 @@ export function Editor() {
                 )}
               </main>
               <Drawer open={panels.metrics} axis="height" size={180} className="border-t">
-                <div className="p-3 text-sm text-neutral-500">
-                  Throughput, latency and error charts appear here once the simulation runs in the
-                  browser.
-                </div>
+                <Totals />
               </Drawer>
             </div>
             <Drawer open={panels.inspector} axis="width" size={288} className="border-l">

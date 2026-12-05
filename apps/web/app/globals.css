@@ -14,3 +14,56 @@
 .react-flow__edge.selected .react-flow__edge-path {
   stroke: #fafafa;
 }
+
+.bottleneck {
+  animation: pulse-red 1.2s ease-in-out infinite;
+  box-shadow: 0 0 0 3px rgb(239 68 68 / 60%);
+}
+
+@keyframes pulse-red {
+  50% {
+    box-shadow: 0 0 0 9px rgb(239 68 68 / 10%);
+  }
+}
+
+.sparks i {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #f87171;
+  opacity: 0;
+  animation: spark 0.6s ease-out;
+  --dx: 16px;
+  --dy: -14px;
+}
+
+.sparks i:nth-child(2) {
+  --dx: 22px;
+  --dy: 0px;
+}
+
+.sparks i:nth-child(3) {
+  --dx: 14px;
+  --dy: 13px;
+}
+
+@keyframes spark {
+  from {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottleneck,
+  .sparks i {
+    animation: none;
+  }
+}

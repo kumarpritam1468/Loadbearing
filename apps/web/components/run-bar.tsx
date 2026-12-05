@@ -3,6 +3,7 @@
 import { useReactFlow } from '@xyflow/react';
 import { useRef, type ReactNode } from 'react';
 import { settingsSchema } from '@sds/shared';
+import { controller, useSim } from '@/lib/sim/controller';
 import { exportJson, useStore, type Panel } from '@/lib/store';
 import { FIT } from './canvas';
 import { inputClass, toNumber } from './inputs';
@@ -10,7 +11,6 @@ import { inputClass, toNumber } from './inputs';
 const button =
   'rounded border border-neutral-700 px-2.5 py-1 text-sm whitespace-nowrap enabled:hover:border-neutral-500 disabled:opacity-40';
 const SPEEDS = [0.25, 0.5, 1, 2, 5, 10];
-const SOON = 'Running the simulation arrives in Phase 3';
 const MAX_IMPORT_BYTES = 2_000_000;
 
 function PanelToggle({ panel, children }: { panel: Panel; children: ReactNode }) {
@@ -23,6 +23,38 @@ function PanelToggle({ panel, children }: { panel: Panel; children: ReactNode })
     >
       {children}
     </button>
+  );
+}
+
+function Transport() {
+  const status = useSim((s) => s.status);
+  const playing = status === 'playing';
+  return (
+    <>
+      <button className={button} onClick={controller.play} disabled={playing}>
+        Play
+      </button>
+      <button className={button} onClick={controller.pause} disabled={!playing}>
+        Pause
+      </button>
+      <button className={button} onClick={controller.reset} disabled={status === 'idle'}>
+        Reset
+      </button>
+    </>
+  );
+}
+
+function Clock() {
+  const status = useSim((s) => s.status);
+  const seconds = useSim((s) => Math.floor(s.timeMs / 100) / 10);
+  const behind = useSim((s) => s.behind);
+  const total = useStore((s) => s.settings.durationMs / 1000);
+  if (status === 'idle') return null;
+  return (
+    <span className="text-xs whitespace-nowrap text-neutral-400 tabular-nums">
+      {seconds.toFixed(1)} / {total} s{status === 'finished' && ' · finished'}
+      {behind && <span className="text-amber-400"> · slower than requested</span>}
+    </span>
   );
 }
 
@@ -61,11 +93,7 @@ export function RunBar() {
     <header className="flex items-center gap-2 border-b border-neutral-800 px-3 py-2">
       <PanelToggle panel="palette">Boxes</PanelToggle>
       <div className="mx-1 h-5 w-px bg-neutral-800" />
-      {['Play', 'Pause', 'Reset'].map((label) => (
-        <button key={label} className={button} disabled title={SOON}>
-          {label}
-        </button>
-      ))}
+      <Transport />
       <label className="flex items-center gap-1 text-xs text-neutral-400">
         Speed
         <select
@@ -99,6 +127,8 @@ export function RunBar() {
           }}
         />
       </label>
+
+      <Clock />
 
       <div className="ml-auto flex items-center gap-2">
         <button className={button} onClick={undo} disabled={!canUndo} title="Ctrl/⌘ Z">
