@@ -1,7 +1,7 @@
 pnpm-lock.yaml
 *.md
 dist
-src/generated
+generated
 .next
 .turbo
 next-env.d.ts

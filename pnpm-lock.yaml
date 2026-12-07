@@ -102,6 +102,12 @@ importers:
 
   apps/web:
     dependencies:
+      '@prisma/adapter-pg':
+        specifier: 7.10.1
+        version: 7.10.1
+      '@prisma/client':
+        specifier: 7.10.1
+        version: 7.10.1(prisma@7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3))(typescript@6.0.3)
       '@sds/scenarios':
         specifier: workspace:*
         version: link:../../packages/scenarios
@@ -117,6 +123,9 @@ importers:
       framer-motion:
         specifier: ^14.14.0
         version: 14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      nanoid:
+        specifier: ^6.0.2
+        version: 6.0.2
       next:
         specifier: ^16.5.0
         version: 16.5.0(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -145,6 +154,9 @@ importers:
       '@types/node':
         specifier: ^24.19.4
         version: 24.19.4
+      '@types/pg':
+        specifier: ^8.23.1
+        version: 8.23.1
       '@types/react':
         specifier: ^19.3.3
         version: 19.3.3
@@ -154,6 +166,12 @@ importers:
       eslint:
         specifier: ^10.16.0
         version: 10.16.0(jiti@2.7.0)
+      pg:
+        specifier: ^8.23.1
+        version: 8.23.1
+      prisma:
+        specifier: 7.10.1
+        version: 7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5

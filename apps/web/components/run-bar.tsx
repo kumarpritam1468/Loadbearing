@@ -1,6 +1,7 @@
 'use client';
 
 import { useReactFlow } from '@xyflow/react';
+import Link from 'next/link';
 import { useRef, type ReactNode } from 'react';
 import { settingsSchema } from '@sds/shared';
 import { useScenario } from '@/lib/scenario';
@@ -8,6 +9,7 @@ import { controller, useSim } from '@/lib/sim/controller';
 import { exportJson, useStore, type Panel } from '@/lib/store';
 import { FIT } from './canvas';
 import { inputClass, toNumber } from './inputs';
+import { LogoMark } from './logo';
 import { ShareControls } from './share-controls';
 
 const button =
@@ -95,6 +97,9 @@ export function RunBar({ view }: { view?: ReactNode }) {
 
   return (
     <header className="flex items-center gap-2 border-b border-neutral-800 px-3 py-2">
+      <Link href="/" title="About this app" aria-label="Home" className="mr-1 text-neutral-200">
+        <LogoMark className="size-7" />
+      </Link>
       {!readOnly && (
         <>
           <PanelToggle panel="palette">Boxes</PanelToggle>

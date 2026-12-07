@@ -2,6 +2,76 @@
 @import '@xyflow/react/dist/style.css';
 @import 'uplot/dist/uPlot.min.css';
 
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Landing page palette: ink and paper, cyan for flow, orange for heat. */
+@theme {
+  --color-ink: #0b0b0c;
+  --color-ink-2: #121214;
+  --color-ink-3: #19191c;
+  --color-paper: #f3f0ea;
+  --color-paper-2: #d4d0c8;
+  --color-mist: #a9a59d;
+  --color-mist-2: #75716a;
+  --color-line: rgb(243 240 234 / 0.12);
+  --color-line-strong: rgb(243 240 234 / 0.24);
+  --color-flow: #4cc9f0;
+  --color-heat: #ff6b3d;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* A faint drafting grid that fades out towards the edges. */
+.blueprint {
+  background-image:
+    linear-gradient(rgb(243 240 234 / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(243 240 234 / 0.045) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, black 30%, transparent 85%);
+}
+
+.outline-numeral {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--color-flow);
+}
+
+.marquee {
+  animation: marquee 40s linear infinite;
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.hot-box {
+  animation: hot 1.4s ease-in-out infinite;
+}
+
+@keyframes hot {
+  50% {
+    filter: drop-shadow(0 0 14px rgb(255 107 61 / 0.55));
+  }
+}
+
+.live-dot {
+  animation: live 2s ease-in-out infinite;
+}
+
+@keyframes live {
+  50% {
+    opacity: 0.35;
+  }
+}
+
 .u-legend {
   font-size: 11px;
   line-height: 1.2;
@@ -75,7 +145,13 @@
 
 @media (prefers-reduced-motion: reduce) {
   .bottleneck,
-  .sparks i {
+  .sparks i,
+  .marquee,
+  .hot-box,
+  .live-dot {
     animation: none;
+  }
+  .particle {
+    display: none;
   }
 }

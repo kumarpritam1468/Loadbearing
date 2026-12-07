@@ -1,8 +1,6 @@
 generator client {
-  provider            = "prisma-client"
-  output              = "../src/generated/prisma"
-  moduleFormat        = "esm"
-  importFileExtension = "js"
+  provider = "prisma-client"
+  output   = "../lib/server/generated/prisma"
 }
 
 datasource db {
@@ -20,4 +18,11 @@ model Diagram {
   forkedFrom    String?
   createdAt     DateTime @default(now()) @db.Timestamptz(3)
   updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+}
+
+/// Write counts per client. In the database because serverless instances share no memory.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime @db.Timestamptz(3)
 }

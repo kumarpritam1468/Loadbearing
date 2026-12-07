@@ -1,7 +1,8 @@
 import { ImageResponse } from 'next/og';
-import { APP_NAME } from '@sds/shared';
+import { APP_NAME, APP_TAGLINE } from '@sds/shared';
 import { CATALOG } from '@/lib/catalog';
-import { BOX, layout, loadPreview } from '@/lib/preview';
+import { BOX, layout } from '@/lib/preview';
+import { loadPreview } from '@/lib/server/preview';
 
 export const alt = 'Diagram preview';
 export const size = { width: 1200, height: 630 };
@@ -33,7 +34,9 @@ export default async function Image({ params }: { params: Promise<{ slug: string
       <div style={{ display: 'flex', fontSize: 48 }}>
         {(preview?.title ?? APP_NAME).slice(0, 40)}
       </div>
-      <div style={{ display: 'flex', fontSize: 24, color: '#a3a3a3' }}>{APP_NAME}</div>
+      <div style={{ display: 'flex', fontSize: 24, color: '#a3a3a3' }}>
+        {APP_NAME} · {APP_TAGLINE.toLowerCase()}
+      </div>
       {placed && (
         <div style={{ display: 'flex', position: 'relative', marginTop: 24, ...FRAME }}>
           <svg

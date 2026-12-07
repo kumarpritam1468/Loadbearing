@@ -1,6 +1,7 @@
 import type { Diagram } from '@sds/shared';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+/** The route handlers under `app/api`, on the same origin as the page. */
+const API_URL = '/api';
 
 export interface SharedDiagram {
   slug: string;
@@ -27,6 +28,7 @@ const MESSAGES: Record<number, string> = {
   404: 'There is no diagram at that link.',
   413: 'This diagram is too large to save.',
   429: 'Too many requests. Wait a minute and try again.',
+  503: 'Saving is not available on this server right now.',
 };
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -37,7 +39,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       signal: init.signal ?? AbortSignal.timeout(10_000),
     });
   } catch {
-    throw new ApiError('Could not reach the server. Check that the API is running.', 0);
+    throw new ApiError('Could not reach the server. Check your connection.', 0);
   }
   if (!response.ok) {
     throw new ApiError(
@@ -58,9 +60,9 @@ const body = (method: string, data: unknown, token?: string): RequestInit => ({
 });
 
 export const api = {
-  get: async (slug: string, init?: RequestInit) => {
+  get: async (slug: string) => {
     if (!SLUG_PATTERN.test(slug)) throw new ApiError(MESSAGES[404]!, 404);
-    return request<SharedDiagram>(`/diagrams/${slug}`, init);
+    return request<SharedDiagram>(`/diagrams/${slug}`);
   },
   create: (title: string, diagram: Diagram) =>
     request<CreatedDiagram>('/diagrams', body('POST', { title, diagram })),

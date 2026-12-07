@@ -16,7 +16,7 @@ function Actions({ shared }: { shared: SharedDiagram }) {
     setBusy(true);
     try {
       await openInEditor(window.localStorage, shared);
-      window.location.assign('/'); // a fresh page, so nothing from the viewer carries over
+      window.location.assign('/sim'); // a fresh page, so nothing from the viewer carries over
     } catch (error) {
       useStore.getState().setHint((error as Error).message);
       setBusy(false);
@@ -84,7 +84,7 @@ export function SharedViewer({ slug }: { slug: string }) {
                 Try again
               </button>
             )}
-            <a className={button} href="/">
+            <a className={button} href="/sim">
               Open the editor
             </a>
           </div>

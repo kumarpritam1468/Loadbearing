@@ -1,5 +1,5 @@
 node_modules/
-apps/api/src/generated/
+apps/web/lib/server/generated/
 dist/
 .next/
 .turbo/

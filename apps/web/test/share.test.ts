@@ -23,7 +23,7 @@ const diagram = {
 function server(...answers: { status?: number; body?: object }[]) {
   const calls: string[] = [];
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-    calls.push(`${init.method ?? 'GET'} ${new URL(url).pathname}`);
+    calls.push(`${init.method ?? 'GET'} ${url}`);
     const { status = 200, body = {} } = answers.shift()!;
     return new Response(JSON.stringify(body), { status });
   });
@@ -42,7 +42,7 @@ describe('saving', () => {
     await save(storage, 'Mine');
     await save(storage);
 
-    expect(calls).toEqual(['POST /diagrams', `PUT /diagrams/${slug}`]);
+    expect(calls).toEqual(['POST /api/diagrams', `PUT /api/diagrams/${slug}`]);
     expect(tokenFor(storage, slug)).toBe('secret');
     expect(linkOf(useStore.getState())).toEqual({ slug, title: 'Mine' });
   });
@@ -91,7 +91,7 @@ describe('opening a shared diagram', () => {
     });
 
     await openInEditor(storage, { slug: slugOf('a'), title: 'Theirs', diagram });
-    expect(calls).toEqual([`POST /diagrams/${slugOf('a')}/fork`]);
+    expect(calls).toEqual([`POST /api/diagrams/${slugOf('a')}/fork`]);
 
     const stop = startAutosave(storage);
     expect(useStore.getState().nodes[0]!.data.kind).toBe('client');

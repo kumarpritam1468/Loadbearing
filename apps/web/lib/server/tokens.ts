@@ -3,8 +3,6 @@ import { nanoid } from 'nanoid';
 
 /** 21 characters, about 126 random bits: links cannot be guessed or enumerated. */
 export const newSlug = () => nanoid();
-export const SLUG_PATTERN = /^[A-Za-z0-9_-]{21}$/;
-
 export const newEditToken = () => nanoid(32);
 
 /** A plain hash is enough: the token is long and random, so there is nothing to brute-force. */

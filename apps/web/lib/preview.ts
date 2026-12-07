@@ -1,18 +1,4 @@
-import { parseDiagram, type Diagram } from '@sds/shared';
-import { api } from './api';
-
-/** Server-side fetch for link previews; null if the diagram cannot be shown. */
-export async function loadPreview(
-  slug: string,
-): Promise<{ title: string; diagram: Diagram } | null> {
-  try {
-    // Cached briefly, so crawlers do not use up the web server's rate limit.
-    const shared = await api.get(slug, { next: { revalidate: 60 } } as RequestInit);
-    return { title: shared.title, diagram: parseDiagram(shared.diagram) };
-  } catch {
-    return null;
-  }
-}
+import type { Diagram } from '@sds/shared';
 
 export const BOX = { width: 168, height: 64 };
 

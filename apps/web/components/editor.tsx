@@ -5,7 +5,7 @@ import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
 import { useEffect, useState, type ReactNode } from 'react';
 import { startAutosave } from '@/lib/persistence';
 import { startRunRecorder } from '@/lib/runs';
-import { startScenarioMemory } from '@/lib/scenario';
+import { findScenario, startScenarioMemory, useScenario } from '@/lib/scenario';
 import { controller } from '@/lib/sim/controller';
 import { useStore } from '@/lib/store';
 import { Canvas, FIT } from './canvas';
@@ -153,6 +153,17 @@ function Workspace({ view }: { view?: ReactNode }) {
     const stop = startAutosave(window.localStorage);
     const stopRuns = startRunRecorder(window.localStorage, () => useStore.getState().settings.seed);
     const stopScenario = startScenarioMemory(window.localStorage);
+    // Links from the landing page: /sim?scenario=<id>. Undoable, so earlier work is kept.
+    const params = new URLSearchParams(window.location.search);
+    const asked = findScenario(params.get('scenario'));
+    if (asked) {
+      if (useScenario.getState().activeId !== asked.id || useStore.getState().nodes.length === 0) {
+        useScenario.getState().open(asked.id);
+      } else useScenario.getState().setPicker(false);
+      params.delete('scenario');
+      const query = params.toString();
+      window.history.replaceState(null, '', `${window.location.pathname}${query && `?${query}`}`);
+    }
     setReady(true);
     window.addEventListener('pagehide', stop);
     return () => {
