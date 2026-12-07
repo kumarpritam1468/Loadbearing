@@ -22,6 +22,7 @@ const GRID = 20;
 export function Canvas() {
   const nodes = useStore((s) => s.nodes);
   const edges = useStore((s) => s.edges);
+  const readOnly = useStore((s) => s.readOnly);
   const { onNodesChange, onEdgesChange, connect, addNode, checkpoint } = useStore.getState();
   const { screenToFlowPosition } = useReactFlow();
   const beforeDrag = useRef<Graph | null>(null);
@@ -90,14 +91,17 @@ export function Canvas() {
       onSelectionDragStart={startDrag}
       onSelectionDragStop={stopDrag}
       onDragOver={(e) => e.preventDefault()}
-      onDrop={drop}
-      deleteKeyCode={['Backspace', 'Delete']}
+      onDrop={readOnly ? undefined : drop}
+      nodesDraggable={!readOnly}
+      nodesConnectable={!readOnly}
+      elementsSelectable={!readOnly}
+      deleteKeyCode={readOnly ? null : ['Backspace', 'Delete']}
       fitView={fitOnLoad}
       fitViewOptions={FIT}
       defaultViewport={{ x: 40, y: 200, zoom: 1 }}
     >
       <Background gap={GRID} />
-      <Controls />
+      <Controls showInteractive={!readOnly} />
     </ReactFlow>
   );
 }

@@ -104,6 +104,7 @@ export function BoxNodeView({ id, data, selected }: NodeProps<BoxNode>) {
   const stats = useSim((s) => s.snapshot?.nodes[id]);
   const bottleneck = useSim((s) => s.snapshot?.bottleneck === id);
   const windowMs = useStore((s) => s.settings.windowMs);
+  const readOnly = useStore((s) => s.readOnly);
   const utilisation = stats && gauge(data.kind, data.params, stats, windowMs).utilisation;
   const health = stats && data.kind !== 'client' ? stats.health : null;
 
@@ -136,7 +137,9 @@ export function BoxNodeView({ id, data, selected }: NodeProps<BoxNode>) {
       <div className="mt-2 text-neutral-300">{first}</div>
       <div className="text-neutral-500">{second}</div>
       {stats && <Live data={data} stats={stats} />}
-      {(data.kind === 'service' || data.kind === 'database') && <AddReplica id={id} data={data} />}
+      {!readOnly && (data.kind === 'service' || data.kind === 'database') && (
+        <AddReplica id={id} data={data} />
+      )}
       {MAX_OUTPUTS[data.kind] > 0 && <Handle type="source" position={Position.Right} />}
     </div>
   );

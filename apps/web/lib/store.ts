@@ -16,9 +16,22 @@ export const MAX_NODES = 200;
 
 export type Panel = 'palette' | 'inspector' | 'metrics';
 
+/** The copy of a document that is saved on the server. */
+export interface Link {
+  slug: string;
+  title: string;
+}
+
 interface State extends Graph {
-  past: Graph[];
-  future: Graph[];
+  past: Document[];
+  future: Document[];
+  /** Which document is on the canvas. Changes on load and clear, and follows undo. */
+  doc: number;
+  /** Server copies by document, so undoing an import never saves over another diagram. */
+  links: Record<number, Link>;
+  /** Viewing someone's shared diagram: nothing can be edited. */
+  readOnly: boolean;
+  setLink(link: Link): void;
   panels: Record<Panel, boolean>;
   /** Short message for the user, e.g. why a connection was refused. */
   hint: string | null;
@@ -42,9 +55,20 @@ interface State extends Graph {
   setHint(hint: string | null): void;
 }
 
-const snapshot = ({ nodes, edges, settings }: Graph): Graph => ({ nodes, edges, settings });
+type Document = Graph & { doc: number };
 
-const unselected = (graph: Graph): Graph => ({
+const snapshot = ({ nodes, edges, settings, doc }: Document): Document => ({
+  nodes,
+  edges,
+  settings,
+  doc,
+});
+
+let lastDoc = 0;
+
+export const linkOf = (s: Pick<State, 'links' | 'doc'>): Link | undefined => s.links[s.doc];
+
+const unselected = (graph: Document): Document => ({
   ...graph,
   nodes: graph.nodes.map((n) => ({ ...n, selected: false, dragging: false })),
   edges: graph.edges.map((e) => ({ ...e, selected: false })),
@@ -69,6 +93,10 @@ export const useStore = create<State>()((set, get) => ({
   ...empty(),
   past: [],
   future: [],
+  doc: 0,
+  links: {},
+  readOnly: false,
+  setLink: (link) => set((s) => ({ links: { ...s.links, [s.doc]: link } })),
   panels: { palette: true, inspector: true, metrics: false },
   hint: null,
 
@@ -136,7 +164,7 @@ export const useStore = create<State>()((set, get) => ({
 
   checkpoint: (graph) =>
     set((s) => ({
-      past: [...s.past, snapshot(graph ?? s)].slice(-HISTORY_LIMIT),
+      past: [...s.past, snapshot({ doc: s.doc, ...(graph ?? s) })].slice(-HISTORY_LIMIT),
       future: [],
     })),
 
@@ -162,12 +190,12 @@ export const useStore = create<State>()((set, get) => ({
     const graph = fromDiagram(input); // throws before anything changes
     if (options.undoable) get().checkpoint();
     else set({ past: [], future: [] });
-    set({ ...graph, hint: null });
+    set({ ...graph, doc: ++lastDoc, hint: null });
   },
 
   clear: () => {
     get().checkpoint();
-    set({ nodes: [], edges: [] });
+    set({ nodes: [], edges: [], doc: ++lastDoc });
   },
 
   togglePanel: (panel) => set((s) => ({ panels: { ...s.panels, [panel]: !s.panels[panel] } })),

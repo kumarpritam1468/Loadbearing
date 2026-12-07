@@ -7,6 +7,16 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: sds
+          POSTGRES_PASSWORD: sds
+          POSTGRES_DB: sds
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U sds -d sds" --health-interval 2s --health-retries 20
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -19,4 +29,5 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm test:e2e
       - run: pnpm build

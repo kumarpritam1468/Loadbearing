@@ -8,6 +8,7 @@ import { controller, useSim } from '@/lib/sim/controller';
 import { exportJson, useStore, type Panel } from '@/lib/store';
 import { FIT } from './canvas';
 import { inputClass, toNumber } from './inputs';
+import { ShareControls } from './share-controls';
 
 const button =
   'rounded border border-neutral-700 px-2 py-1 text-sm whitespace-nowrap enabled:hover:border-neutral-500 disabled:opacity-40';
@@ -80,7 +81,8 @@ async function importFile(file: File, onLoaded: () => void) {
   }
 }
 
-export function RunBar() {
+export function RunBar({ view }: { view?: ReactNode }) {
+  const readOnly = view !== undefined;
   const seed = useStore((s) => s.settings.seed);
   const speed = useStore((s) => s.settings.speed);
   const canUndo = useStore((s) => s.past.length > 0);
@@ -93,8 +95,12 @@ export function RunBar() {
 
   return (
     <header className="flex items-center gap-2 border-b border-neutral-800 px-3 py-2">
-      <PanelToggle panel="palette">Boxes</PanelToggle>
-      <div className="mx-1 h-5 w-px bg-neutral-800" />
+      {!readOnly && (
+        <>
+          <PanelToggle panel="palette">Boxes</PanelToggle>
+          <div className="mx-1 h-5 w-px bg-neutral-800" />
+        </>
+      )}
       <Transport />
       <label className="flex items-center gap-1 text-xs text-neutral-400">
         Speed
@@ -133,27 +139,31 @@ export function RunBar() {
       <Clock />
 
       <div className="ml-auto flex items-center gap-2">
-        <button className={button} onClick={undo} disabled={!canUndo} title="Ctrl/⌘ Z">
-          Undo
-        </button>
-        <button className={button} onClick={redo} disabled={!canRedo} title="Ctrl/⌘ Shift Z">
-          Redo
-        </button>
-        <button className={button} onClick={() => useScenario.getState().setPicker(true)}>
-          Scenarios
-        </button>
-        <button
-          className={button}
-          onClick={() => {
-            useScenario.getState().exit();
-            clear();
-          }}
-        >
-          Clear
-        </button>
-        <button className={button} onClick={() => file.current?.click()}>
-          Import
-        </button>
+        {!readOnly && (
+          <>
+            <button className={button} onClick={undo} disabled={!canUndo} title="Ctrl/⌘ Z">
+              Undo
+            </button>
+            <button className={button} onClick={redo} disabled={!canRedo} title="Ctrl/⌘ Shift Z">
+              Redo
+            </button>
+            <button className={button} onClick={() => useScenario.getState().setPicker(true)}>
+              Scenarios
+            </button>
+            <button
+              className={button}
+              onClick={() => {
+                useScenario.getState().exit();
+                clear();
+              }}
+            >
+              Clear
+            </button>
+            <button className={button} onClick={() => file.current?.click()}>
+              Import
+            </button>
+          </>
+        )}
         <button className={button} onClick={download}>
           Export
         </button>
@@ -168,8 +178,9 @@ export function RunBar() {
             e.target.value = '';
           }}
         />
+        {view ?? <ShareControls />}
         <PanelToggle panel="metrics">Metrics</PanelToggle>
-        <PanelToggle panel="inspector">Inspector</PanelToggle>
+        <PanelToggle panel="inspector">{readOnly ? 'Insights' : 'Inspector'}</PanelToggle>
       </div>
     </header>
   );

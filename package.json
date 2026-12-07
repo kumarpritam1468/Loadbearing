@@ -15,6 +15,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:up": "docker compose -f infra/docker-compose.yml up -d --wait",
+    "db:reset": "pnpm --filter api db:reset",
+    "db:migrate": "pnpm --filter api db:migrate",
+    "test:e2e": "pnpm --silent --filter \"api^...\" build && pnpm --filter api test:e2e",
     "db:down": "docker compose -f infra/docker-compose.yml down",
     "sim:run": "pnpm --silent --filter \"@sds/sim-engine...\" build && node packages/sim-engine/dist/cli.js",
     "sim:bench": "pnpm --silent --filter \"@sds/sim-engine...\" build && node packages/sim-engine/dist/bench.js"

@@ -235,9 +235,26 @@ export type DiagramEdge = Diagram['edges'][number];
 export type SimulationSettings = Diagram['settings'];
 export type NodeParams<T extends NodeType> = Extract<DiagramNode, { type: T }>['params'];
 
+/** `MIGRATIONS[n]` turns a version n diagram into version n + 1. Empty while there is one version. */
+const MIGRATIONS: Record<number, (old: Record<string, unknown>) => Record<string, unknown>> = {};
+
+/** Upgrade a stored diagram to the current schema. Anything unrecognised is left for validation. */
+export function migrateDiagram(input: unknown): unknown {
+  let diagram = input as Record<string, unknown> | null;
+  const version = () => (typeof diagram?.schemaVersion === 'number' ? diagram.schemaVersion : null);
+  if ((version() ?? 0) > SCHEMA_VERSION) {
+    throw new Error(
+      'Invalid diagram: it was made with a newer version of the app. Reload the page.',
+    );
+  }
+  for (let v = version(); v !== null && MIGRATIONS[v]; v = version())
+    diagram = MIGRATIONS[v]!(diagram!);
+  return diagram;
+}
+
 /** Validate unknown input, throwing an Error with a readable message. */
 export function parseDiagram(input: unknown): Diagram {
-  const result = diagramSchema.safeParse(input);
+  const result = diagramSchema.safeParse(migrateDiagram(input));
   if (!result.success) throw new Error(`Invalid diagram:\n${z.prettifyError(result.error)}`);
   return result.data;
 }

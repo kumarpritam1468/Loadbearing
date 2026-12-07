@@ -91,7 +91,8 @@ function useUndoKeys() {
       // Text fields have their own undo.
       if ((e.target as HTMLElement).closest('input, textarea, select')) return;
       const key = e.key.toLowerCase();
-      const { undo, redo } = useStore.getState();
+      const { undo, redo, readOnly } = useStore.getState();
+      if (readOnly) return;
       if (key === 'z') (e.shiftKey ? redo : undo)();
       else if (key === 'y') redo();
       else return;
@@ -104,29 +105,38 @@ function useUndoKeys() {
 
 /** The guide and insights sit above the inspector, and below it while something is selected. */
 function SidePanel() {
+  const readOnly = useStore((s) => s.readOnly);
   const selected = useStore(
     (s) => s.nodes.some((n) => n.selected) || s.edges.some((e) => e.selected),
   );
   return (
     <div className="flex h-full w-72 flex-col overflow-y-auto">
       <div className={`space-y-3 p-3 pb-0 empty:hidden ${selected ? 'order-2 pb-3' : ''}`}>
-        <ScenarioPanel />
+        {!readOnly && <ScenarioPanel />}
         <InsightCards />
       </div>
-      <Inspector />
+      {readOnly ? (
+        <p className="p-3 text-xs text-neutral-500">
+          Press Play to run this diagram. Fork it to change anything.
+        </p>
+      ) : (
+        <Inspector />
+      )}
     </div>
   );
 }
 
-export function Editor() {
+/** `view` shows a shared diagram, already loaded into the store, without touching local work. */
+export function Editor({ view }: { view?: ReactNode }) {
   return (
     <ReactFlowProvider>
-      <Workspace />
+      <Workspace view={view} />
     </ReactFlowProvider>
   );
 }
 
-function Workspace() {
+function Workspace({ view }: { view?: ReactNode }) {
+  const readOnly = view !== undefined;
   const { fitView } = useReactFlow();
   // The metrics drawer takes a good part of the height: bring the diagram back into view.
   const reframe = () => void fitView(FIT);
@@ -135,6 +145,11 @@ function Workspace() {
   // localStorage only exists in the browser, so render nothing until it has been read.
   const [ready, setReady] = useState(false);
   useEffect(() => {
+    useStore.setState({ readOnly });
+    if (readOnly) {
+      setReady(true);
+      return () => controller.dispose();
+    }
     const stop = startAutosave(window.localStorage);
     const stopRuns = startRunRecorder(window.localStorage, () => useStore.getState().settings.seed);
     const stopScenario = startScenarioMemory(window.localStorage);
@@ -147,16 +162,16 @@ function Workspace() {
       stopScenario();
       controller.dispose();
     };
-  }, []);
+  }, [readOnly]);
   useUndoKeys();
 
   if (!ready) return null;
   return (
     <MotionConfig reducedMotion="user">
       <div className="flex h-dvh flex-col">
-        <RunBar />
+        <RunBar view={view} />
         <div className="flex min-h-0 flex-1">
-          <Drawer open={panels.palette} axis="width" size={192} className="border-r">
+          <Drawer open={!readOnly && panels.palette} axis="width" size={192} className="border-r">
             <Palette />
           </Drawer>
           <div className="flex min-w-0 flex-1 flex-col">
@@ -185,7 +200,7 @@ function Workspace() {
           </Drawer>
         </div>
       </div>
-      <ScenarioPicker />
+      {!readOnly && <ScenarioPicker />}
     </MotionConfig>
   );
 }
